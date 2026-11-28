@@ -25,7 +25,7 @@ async function upload(file: File) {
   if (!out.ok) throw new Error(out.text);
 }
 
-function SheetView({ sheet, cursor }: { sheet: SheetInfo; cursor?: number }) {
+export function SheetView({ sheet, cursor }: { sheet: SheetInfo; cursor?: number }) {
   const host = useRef<HTMLDivElement>(null);
   const visual = useRef<ReturnType<typeof abcjs.renderAbc>[number]>(undefined);
   const lit = useRef<Element[]>([]);

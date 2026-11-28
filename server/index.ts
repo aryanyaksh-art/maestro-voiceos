@@ -2,7 +2,7 @@ import "dotenv/config";
 import { createServer } from "node:http";
 import express from "express";
 import { WebSocket, WebSocketServer } from "ws";
-import type { ActivityEntry, ServerMessage } from "../shared/protocol.ts";
+import type { ActivityEntry, ClientMessage, ServerMessage } from "../shared/protocol.ts";
 import { abcFromImageOrPdf, abcFromMusicXml, midiToAbc } from "./sheet.ts";
 import { loadSheet, runTool, TOOLS, type Hub } from "./tools.ts";
 
@@ -36,6 +36,15 @@ wss.on("connection", (socket) => {
     send({ type: "sheet", sheet: info });
   }
   for (const entry of recent) send({ type: "activity", entry });
+
+  socket.on("message", (raw) => {
+    try {
+      const msg = JSON.parse(String(raw)) as ClientMessage;
+      if (msg.type === "practiceReport") hub.report = msg.report;
+    } catch {
+      /* ignore malformed messages */
+    }
+  });
 });
 
 app.get("/api/health", (_req, res) => {

@@ -1,23 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Note } from "tonal";
 import { ALL_INSTRUMENT_NAMES, FEATURED, getInstrument, resolveInstrument } from "../shared/instruments.ts";
-import type { ActivityEntry, SheetInfo } from "../shared/protocol.ts";
+import type { ActivityEntry, PracticePlan, SheetInfo } from "../shared/protocol.ts";
 import { AudioEngine } from "./audio.ts";
 import { callTool, useBridge, type BridgeEvent } from "./bridge.ts";
 import { Fretboard } from "./components/Fretboard.tsx";
 import { Keyboard } from "./components/Keyboard.tsx";
 import { PlayerBar } from "./components/PlayerBar.tsx";
+import { PracticePanel } from "./components/PracticePanel.tsx";
 import { SheetPanel } from "./components/SheetPanel.tsx";
 import LightRays from "@/components/LightRays";
 import SpotlightCard from "@/components/SpotlightCard";
 import { AnimatedBackground } from "@/components/ui/animated-background";
 import { TextEffect } from "@/components/ui/text-effect";
 import { usePerformer } from "@/hooks/usePerformer";
+import { usePractice } from "@/hooks/usePractice";
 import { cn } from "@/lib/utils";
 
 const QUICK_CHORDS = ["C", "G", "Am", "F", "D", "Em"];
 const TABS = [
   { id: "chords", label: "Chords" },
   { id: "sheet", label: "Sheet music" },
+  { id: "practice", label: "Practice" },
   { id: "voice", label: "Voice" },
 ];
 const TRY_SAYING = [
@@ -26,6 +30,8 @@ const TRY_SAYING = [
   "“Teach me the C major scale, slowly”",
   "“Find Drowsy Maggie and play it”",
   "“Explain bar 3 to me”",
+  "“Let me practice bars 1 to 4”",
+  "“How did I do? What did I get wrong?”",
   "“Switch to a sitar”",
 ];
 
@@ -47,6 +53,9 @@ export function App() {
   const [tab, setTab] = useState("chords");
   const [sheet, setSheet] = useState<SheetInfo>();
   const [tempo, setTempo] = useState(100);
+  const [plan, setPlan] = useState<PracticePlan>();
+  const practice = usePractice(audio.current, plan);
+  const practicing = practice.status === "listening" || practice.status === "starting";
 
   const inst = getInstrument(instrumentId);
   const chips = useMemo(() => (FEATURED.some((d) => d.id === inst.id) ? FEATURED : [...FEATURED, inst]), [inst]);
@@ -61,6 +70,10 @@ export function App() {
     if (sheet) setTempo(sheet.qpm);
   }, [sheet?.id]);
 
+  useEffect(() => {
+    if (plan) practice.start();
+  }, [plan?.id]);
+
   const onMessage = (msg: BridgeEvent) => {
     if (msg.type === "reset") setActivity([]);
     else if (msg.type === "instrument") setInstrumentId(msg.id);
@@ -68,7 +81,12 @@ export function App() {
       setSheet(msg.sheet);
       setTab("sheet");
       setNotice(undefined);
-    } else if (msg.type === "perform") {
+    } else if (msg.type === "practice") {
+      performer.stop();
+      setPlan(msg.plan);
+      setTab("practice");
+    } else if (msg.type === "practiceStop") practice.stop();
+    else if (msg.type === "perform") {
       setCard({ title: msg.performance.title, caption: msg.performance.caption });
       if (msg.performance.sheetId !== undefined) setTab("sheet");
       performer.run(msg.performance);
@@ -81,6 +99,14 @@ export function App() {
     const r = await callTool("pick_instrument", { instrument: name });
     setNotice(r.text.startsWith("Loaded") ? undefined : r.text);
   };
+
+  const shown = practicing && practice.current.note
+    ? { title: `Play ${Note.pitchClass(practice.current.note)}`, caption: practice.feedback }
+    : practice.status === "done"
+      ? { title: `${practice.report?.correct ?? 0} of ${practice.total}`, caption: practice.feedback }
+      : card;
+  const highlight = practicing && practice.current.highlight ? practice.current.highlight : performer.highlight;
+  const cursor = practicing ? practice.current.cursor : performer.cursor;
 
   const playNote = (note: string) => audio.current!.play(note, 0, 1.2);
 
@@ -133,10 +159,10 @@ export function App() {
       <main className="mx-auto max-w-6xl space-y-8 px-6">
         <section className="flex min-h-[250px] flex-col items-center pt-6 text-center">
           <p className="text-[11px] uppercase tracking-[0.55em] text-muted-foreground">Now teaching</p>
-          <TextEffect key={card.title} per="word" preset="fade-in-blur" as="h1" speedSegment={0.6} className="mt-3 max-w-4xl text-balance font-display text-5xl leading-[1.05] tracking-wide md:text-7xl" segmentWrapperClassName="gold-text mx-[0.12em] inline-block">
-            {card.title}
+          <TextEffect key={shown.title} per="word" preset="fade-in-blur" as="h1" speedSegment={0.6} className="mt-3 max-w-4xl text-balance font-display text-5xl leading-[1.05] tracking-wide md:text-7xl" segmentWrapperClassName="gold-text mx-[0.12em] inline-block">
+            {shown.title}
           </TextEffect>
-          <p className="mt-6 min-h-[4.5rem] max-w-2xl text-base leading-relaxed text-foreground/80">{card.caption}</p>
+          <p className="mt-6 min-h-[4.5rem] max-w-2xl text-base leading-relaxed text-foreground/80">{shown.caption}</p>
         </section>
 
         <section className="flex flex-wrap items-center justify-center gap-3">
@@ -170,9 +196,9 @@ export function App() {
 
         <SpotlightCard theme="dark" spotlightColor="rgba(212,175,106,0.16)" className="rounded-3xl border border-gold/15 bg-card/50 p-6 backdrop-blur-sm">
           {inst.layout === "fretboard" ? (
-            <Fretboard inst={inst} highlight={performer.highlight} onPlay={playNote} />
+            <Fretboard inst={inst} highlight={highlight} onPlay={playNote} />
           ) : (
-            <Keyboard baseOctave={inst.baseOctave} highlight={performer.highlight} onPlay={playNote} />
+            <Keyboard baseOctave={inst.baseOctave} highlight={highlight} onPlay={playNote} />
           )}
           <p className="mt-4 text-center text-xs text-muted-foreground">
             {inst.layout === "fretboard"
@@ -199,13 +225,17 @@ export function App() {
           {tab === "sheet" && (
             <SheetPanel
               sheet={sheet}
-              cursor={performer.cursor}
+              cursor={cursor}
               tempo={tempo}
               onTempo={setTempo}
               onPlay={() => callTool("play_sheet", { bpm: tempo })}
               notice={notice}
               setNotice={setNotice}
             />
+          )}
+
+          {tab === "practice" && (
+            <PracticePanel sheet={sheet} practice={practice} hasPlan={!!plan} cursor={cursor} onBegin={(from_bar, to_bar) => callTool("start_practice", { from_bar, to_bar })} />
           )}
 
           {tab === "voice" && (

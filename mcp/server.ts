@@ -132,6 +132,31 @@ server.registerTool(
 );
 
 server.registerTool(
+  "start_practice",
+  {
+    description:
+      "Start practice mode: Maestro listens through the microphone while the user plays the loaded sheet music on their real instrument, checks each note, and shows the correct fingering when they get one wrong. Use for 'let me practice this', 'listen to me play', 'practice bars 3 to 6'.",
+    inputSchema: {
+      from_bar: z.number().optional().describe("First bar to practice (default: the start)"),
+      to_bar: z.number().optional().describe("Last bar to practice (default: the end)"),
+    },
+  },
+  (args) => call("start_practice", args),
+);
+
+server.registerTool(
+  "stop_practice",
+  { description: "Stop practice mode and read out how it went." },
+  () => call("stop_practice"),
+);
+
+server.registerTool(
+  "what_did_i_get_wrong",
+  { description: "Tell the user which notes they missed or played out of tune in their last practice, by bar. Use for 'how did I do', 'what did I get wrong', 'where did I mess up'." },
+  () => call("what_did_i_get_wrong"),
+);
+
+server.registerTool(
   "stop",
   { description: "Stop whatever Maestro is playing." },
   () => call("stop"),

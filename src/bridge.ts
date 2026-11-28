@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import type { ServerMessage } from "../shared/protocol.ts";
+import type { ClientMessage, ServerMessage } from "../shared/protocol.ts";
+
+let activeSocket: WebSocket | undefined;
+
+export function sendToServer(msg: ClientMessage) {
+  if (activeSocket?.readyState === WebSocket.OPEN) activeSocket.send(JSON.stringify(msg));
+}
 
 /** Live link to the backend; reconnects on its own when the server restarts. */
 export type BridgeEvent = ServerMessage | { type: "reset" };
@@ -16,6 +22,7 @@ export function useBridge(onMessage: (msg: BridgeEvent) => void) {
 
     const open = () => {
       socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+      activeSocket = socket;
       socket.onopen = () => {
         // The server replays recent history on every connect.
         handler.current({ type: "reset" });

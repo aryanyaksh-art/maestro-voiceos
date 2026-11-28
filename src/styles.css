@@ -214,7 +214,7 @@
 /* abcjs sheet */
 .sheet svg { width: 100%; height: auto; }
 .sheet .abcjs-note, .sheet .abcjs-rest, .sheet .abcjs-staff, .sheet .abcjs-staff-extra, .sheet .abcjs-bar, .sheet .abcjs-title, .sheet .abcjs-meta-top, .sheet path { fill: #d9cfc1; stroke: #d9cfc1; }
-.sheet .abcjs-note.abcjs-playing, .sheet .abcjs-notehead.abcjs-playing, .sheet .playing { fill: var(--gold); stroke: var(--gold); }
+.sheet .playing, .sheet .playing * { fill: var(--gold) !important; stroke: var(--gold) !important; }
 .sheet .abcjs-title { display: none; }
 .sheet text { stroke: none; fill: var(--muted-foreground); }
 

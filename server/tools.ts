@@ -1,6 +1,6 @@
 import { Note } from "tonal";
 import { ALL_INSTRUMENT_NAMES, FEATURED, getInstrument, resolveInstrument } from "../shared/instruments.ts";
-import type { Performance, ServerMessage, Step } from "../shared/protocol.ts";
+import type { Performance, PracticeReport, ServerMessage, Step } from "../shared/protocol.ts";
 import { chordDisplayName, chordFor, describeNote, noteHighlight, normalizeChord, scaleFor, withOctave } from "../shared/theory.ts";
 import {
   abcFromSongName,
@@ -8,6 +8,7 @@ import {
   buildSheet,
   describeBar,
   performSheet,
+  sheetSteps,
   type Sheet,
 } from "./sheet.ts";
 
@@ -16,6 +17,7 @@ export interface Hub {
   clientCount(): number;
   instrumentId: string;
   sheet?: Sheet;
+  report?: PracticeReport;
 }
 
 type Args = Record<string, unknown>;
@@ -38,6 +40,17 @@ export function loadSheet(hub: Hub, abc: string, source: string, title?: string)
 
 const sheetSummary = (s: Sheet) =>
   `"${s.title}": ${s.bars} bars in ${s.meter}, key of ${s.key}, about ${s.qpm} bpm.`;
+
+function summarizeReport(r: PracticeReport) {
+  const pct = r.total ? Math.round((r.correct / r.total) * 100) : 0;
+  const head = `${r.finished ? "Finished" : "So far"} on "${r.title}": ${r.correct} of ${r.total} notes right (${pct}%)${r.missed ? `, ${r.missed} skipped` : ""}.`;
+  if (!r.mistakes.length && !r.tuning.length) return `${head} No mistakes.`;
+  const lines = r.mistakes
+    .slice(0, 5)
+    .map((m) => `bar ${m.bar}: you played ${m.played} where ${m.expected} is written${m.count > 1 ? ` (${m.count} times)` : ""}`);
+  const tune = r.tuning.slice(0, 3).map((t) => `${t.note} in bar ${t.bar} was a bit ${t.cents > 0 ? "sharp" : "flat"}`);
+  return [head, lines.length ? `Mistakes: ${lines.join("; ")}.` : "", tune.length ? `Tuning: ${tune.join("; ")}.` : ""].filter(Boolean).join(" ");
+}
 
 const NO_SHEET = "No sheet music is loaded yet. Upload one in the app, or ask me to find a song.";
 
@@ -115,6 +128,27 @@ export const TOOLS: Record<string, Tool> = {
   stop(_args, hub) {
     hub.broadcast({ type: "stop" });
     return "Stopped.";
+  },
+
+  start_practice(args, hub) {
+    if (!hub.sheet) return NO_SHEET;
+    const def = getInstrument(hub.instrumentId);
+    const fromBar = args.from_bar == null ? 1 : Number(args.from_bar);
+    const toBar = args.to_bar == null ? hub.sheet.bars : Number(args.to_bar);
+    const { steps } = sheetSteps(hub.sheet, def, { fromBar, toBar: toBar === hub.sheet.bars && fromBar === 1 ? undefined : toBar });
+    if (!steps.length) return `There are no notes in bars ${fromBar} to ${toBar}. The sheet has ${hub.sheet.bars} bars.`;
+    hub.report = undefined;
+    hub.broadcast({ type: "practice", plan: { id: ++performanceId, sheetId: hub.sheet.id, title: hub.sheet.title, fromBar, toBar, steps } });
+    return `Practice started: ${steps.length} notes from "${hub.sheet.title}", bars ${fromBar} to ${toBar}. The next note to play is highlighted on the ${def.name.toLowerCase()}. Play it on your real instrument and I'll listen. Press stop or say stop practice when you're done.`;
+  },
+
+  stop_practice(_args, hub) {
+    hub.broadcast({ type: "practiceStop" });
+    return hub.report ? summarizeReport(hub.report) : "Practice stopped.";
+  },
+
+  what_did_i_get_wrong(_args, hub) {
+    return hub.report ? summarizeReport(hub.report) : "I haven't heard you play anything yet. Say start practice first.";
   },
 
   async find_song(args, hub) {

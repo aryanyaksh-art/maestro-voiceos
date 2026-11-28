@@ -60,13 +60,15 @@ Keep `npm run dev` running, then try:
 | `sheet_info` | Title, bars, key, tempo of the loaded sheet |
 | `play_sheet` | Play the sheet (optional bpm, from_bar, to_bar) with note highlights |
 | `explain_bar` | Teach one bar: which notes and where to put your fingers, played slowly |
+| `start_practice` | Listen through the mic while you play the sheet; checks each note |
+| `stop_practice` / `what_did_i_get_wrong` | Stop and read out which bars you missed or played flat/sharp |
 | `stop` | Stop playback |
 
 ## Roadmap
 
 1. ~~Core: pick an instrument, play it, drive it from VoiceOS~~
 2. ~~Sheet music: upload ABC/MIDI/MusicXML/photo/PDF or find a song, render with abcjs, play with note-by-note highlights~~
-3. Practice mode: mic + pitch detection (pitchy) flags wrong notes, then shows and plays the fix
+3. ~~Practice mode: mic + pitch detection (pitchy) flags wrong notes, then shows and plays the fix~~
 4. Camera scan to identify an instrument (Gemini), real ukulele samples
 
 See `docs/resources.md` for the researched libraries and sources.

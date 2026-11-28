@@ -54,5 +54,38 @@ export type ServerMessage =
   | { type: "instrument"; id: string }
   | { type: "perform"; performance: Performance }
   | { type: "sheet"; sheet: SheetInfo }
+  | { type: "practice"; plan: PracticePlan }
+  | { type: "practiceStop" }
   | { type: "stop" }
   | { type: "activity"; entry: ActivityEntry };
+
+/** The notes the student is asked to play back, in order. */
+export interface PracticePlan {
+  id: number;
+  sheetId: number;
+  title: string;
+  fromBar: number;
+  toBar: number;
+  steps: Step[];
+}
+
+export interface PracticeMistake {
+  bar: number;
+  expected: string;
+  played: string;
+  count: number;
+}
+
+export interface PracticeReport {
+  planId: number;
+  title: string;
+  total: number;
+  correct: number;
+  missed: number;
+  finished: boolean;
+  mistakes: PracticeMistake[];
+  /** Notes that were right but noticeably flat (negative cents) or sharp. */
+  tuning: { bar: number; note: string; cents: number }[];
+}
+
+export type ClientMessage = { type: "practiceReport"; report: PracticeReport };
