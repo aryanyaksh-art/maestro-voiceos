@@ -11,6 +11,7 @@
     "mcp": "tsx mcp/server.ts",
     "build": "vite build",
     "start": "tsx server/index.ts",
+    "voiceos:build": "tsx scripts/build-voiceos-integration.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

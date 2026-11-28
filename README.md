@@ -40,19 +40,9 @@ Each browser gets its own private session; the page on `localhost` uses the shar
 
 ## Connect VoiceOS
 
-VoiceOS → **Settings → Integrations → Custom Integrations → Add**, name it **Trebly**, and set the launch command to:
+VoiceOS installs custom integrations from a folder with a manifest. Trebly's is in `voiceos-integration/` (regenerate with `npm run voiceos:build`).
 
-```
-npx tsx C:\full\path\to\maestro\mcp\server.ts
-```
-
-Keep `npm run dev` running, then try:
-
-- "I want to play the ukulele"
-- "How do I play an F chord?"
-- "Teach me the C major scale, slowly"
-- "Play C, E and G together"
-- "Switch to a sitar"
+In the VoiceOS app open **Apps → Custom** (or Settings → Agent Mode → Integrations) and choose **Install from folder**, then select the `voiceos-integration` folder. Keep `npm run dev` running and Trebly open at http://localhost:5180, then speak to the VoiceOS Agent: "I want to play the violin", "show me a G chord", "find Drowsy Maggie and play it".
 
 ## Voice tools
 
