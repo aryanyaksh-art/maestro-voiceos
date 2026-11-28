@@ -132,7 +132,7 @@ export const TOOLS: Record<string, Tool> = {
 
   scan_instrument(_args, hub) {
     hub.broadcast({ type: "scan" });
-    return "Opening the camera in the Maestro app. Hold your instrument up to the camera. It will take the photo after a short countdown.";
+    return "Opening the camera in the Trebly app. Hold your instrument up to the camera. It will take the photo after a short countdown.";
   },
 
   start_practice(args, hub) {
@@ -214,6 +214,6 @@ export async function runTool(name: string, args: Args, hub: Hub, source: "voice
   const argText = Object.values(args).filter((v) => v !== undefined).map((v) => (Array.isArray(v) ? v.join(" ") : String(v))).join(", ");
   hub.broadcast({ type: "activity", entry: { at: Date.now(), source, text: `${name.replace(/_/g, " ")}${argText ? `: ${argText}` : ""}` } });
   let text = await tool(args, hub);
-  if (hub.clientCount() === 0) text += " (Note: the Maestro web app isn't open, so nothing is shown or heard. Open http://localhost:5180.)";
+  if (hub.clientCount() === 0) text += " (Note: the Trebly web app isn't open, so nothing is shown or heard. Open http://localhost:5180.)";
   return { ok: true, text };
 }

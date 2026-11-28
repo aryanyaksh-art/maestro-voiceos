@@ -8,12 +8,12 @@ import { callTool, useBridge, type BridgeEvent } from "./bridge.ts";
 import { Fretboard } from "./components/Fretboard.tsx";
 import { InstrumentPicker } from "./components/InstrumentPicker.tsx";
 import { Keyboard } from "./components/Keyboard.tsx";
+import { Logo } from "./components/Logo.tsx";
 import { PlayerBar } from "./components/PlayerBar.tsx";
 import { PracticePanel } from "./components/PracticePanel.tsx";
 import { ScanDialog } from "./components/ScanDialog.tsx";
 import { SheetPanel } from "./components/SheetPanel.tsx";
 import { VoiceButton } from "./components/VoiceButton.tsx";
-import LightRays from "@/components/LightRays";
 import SpotlightCard from "@/components/SpotlightCard";
 import { AnimatedBackground } from "@/components/ui/animated-background";
 import { TextEffect } from "@/components/ui/text-effect";
@@ -38,7 +38,7 @@ const TRY_SAYING = [
   "“Scan my instrument”",
 ];
 
-const chip = "inline-flex min-h-11 items-center rounded-full border border-border bg-card/70 px-5 text-sm transition-colors duration-150 hover:border-gold";
+const chip = "inline-flex min-h-11 items-center rounded-full border border-border bg-card/70 px-5 text-sm transition-colors duration-150 hover:border-brand";
 
 export function App() {
   const audio = useRef<AudioEngine>(null);
@@ -134,10 +134,8 @@ export function App() {
 
   return (
     <div className="relative min-h-screen overflow-x-clip pb-44">
-      <div className="fixed inset-0 -z-10 bg-background" aria-hidden>
-        <LightRays raysOrigin="top-center" raysColor="#d4af6a" rayLength={1.5} lightSpread={0.8} intensity={0.8} raysSpeed={0.5} followMouse mouseInfluence={0.06} />
-        <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0,transparent_calc(12.5%-1px),rgba(255,255,255,0.035)_calc(12.5%-1px),rgba(255,255,255,0.035)_12.5%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-background to-transparent" />
+      <div className="marble fixed inset-0 -z-10 bg-background" aria-hidden>
+        <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0,transparent_calc(12.5%-1px),rgba(59,53,38,0.04)_calc(12.5%-1px),rgba(59,53,38,0.04)_12.5%)]" />
       </div>
 
       {!unlocked && (
@@ -148,17 +146,18 @@ export function App() {
             setUnlocked(true);
           }}
         >
-          <span className="gold-text font-display text-6xl tracking-[0.3em] md:text-7xl">MAESTRO</span>
+          <Logo className="h-48 w-auto md:h-64" />
           <span className="text-xs uppercase tracking-[0.4em] text-muted-foreground">Tap anywhere to turn on sound</span>
         </button>
       )}
 
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <button onClick={() => setChosen(false)} className="font-display text-sm tracking-[0.45em] text-gold-light" aria-label="Maestro home">
-          MAESTRO
+        <button onClick={() => setChosen(false)} aria-label="Trebly home">
+          <Logo className="h-14 w-auto" />
         </button>
         <VoiceButton connected={connected} activity={activity} examples={TRY_SAYING} />
       </header>
+      <div className="meander mx-auto max-w-6xl" aria-hidden />
 
       <main className="mx-auto max-w-6xl space-y-8 px-6">
         {!chosen ? (
@@ -166,20 +165,20 @@ export function App() {
         ) : (
           <>
             <div className="flex items-center justify-between">
-              <button onClick={() => setChosen(false)} className="inline-flex min-h-11 items-center gap-1 rounded-full pr-4 text-sm text-muted-foreground transition-colors hover:text-gold-light">
+              <button onClick={() => setChosen(false)} className="inline-flex min-h-11 items-center gap-1 rounded-full pr-4 text-sm text-muted-foreground transition-colors hover:text-brand-light">
                 <ChevronLeft className="size-4" aria-hidden /> Change instrument
               </button>
-              <span className={cn("text-sm", loading ? "animate-pulse text-gold" : "text-muted-foreground")}>{loading ? `Loading ${inst.name}…` : inst.name}</span>
+              <span className={cn("text-sm", loading ? "animate-pulse text-brand" : "text-muted-foreground")}>{loading ? `Loading ${inst.name}…` : inst.name}</span>
             </div>
 
             <section className="flex min-h-[200px] flex-col items-center text-center">
-              <TextEffect key={shown.title} per="word" preset="fade-in-blur" as="h1" speedSegment={0.6} className="max-w-4xl text-balance font-display text-5xl leading-[1.05] tracking-wide md:text-7xl" segmentWrapperClassName="gold-text mx-[0.12em] inline-block">
+              <TextEffect key={shown.title} per="word" preset="fade-in-blur" as="h1" speedSegment={0.6} className="max-w-4xl text-balance font-display text-5xl leading-[1.05] tracking-wide md:text-7xl" segmentWrapperClassName="brand-text mx-[0.12em] inline-block">
                 {shown.title}
               </TextEffect>
               <p className="mt-5 min-h-[3.5rem] max-w-2xl text-base leading-relaxed text-foreground/80">{shown.caption}</p>
             </section>
 
-            <SpotlightCard theme="dark" spotlightColor="rgba(212,175,106,0.16)" className="rounded-3xl border border-gold/15 bg-card/50 p-6 backdrop-blur-sm">
+            <SpotlightCard theme="light" spotlightColor="rgba(181,96,59,0.14)" className="rounded-3xl border border-border bg-card p-6 shadow-[0_10px_40px_rgba(110,80,40,0.12)]">
               {inst.layout === "fretboard" ? <Fretboard inst={inst} highlight={highlight} onPlay={playNote} /> : <Keyboard baseOctave={inst.baseOctave} highlight={highlight} onPlay={playNote} />}
               <p className="mt-4 text-center text-xs text-muted-foreground">
                 {inst.layout === "fretboard"
@@ -192,7 +191,7 @@ export function App() {
 
             <div className="flex justify-center">
               <div className="flex items-center rounded-full border border-border bg-card/60 p-1 backdrop-blur">
-                <AnimatedBackground defaultValue={mode} onValueChange={(id) => id && setMode(id)} className="rounded-full bg-gold" transition={{ type: "spring", bounce: 0.15, duration: 0.3 }}>
+                <AnimatedBackground defaultValue={mode} onValueChange={(id) => id && setMode(id)} className="rounded-full bg-brand" transition={{ type: "spring", bounce: 0.15, duration: 0.3 }}>
                   {MODES.map((m) => (
                     <button key={m.id} data-id={m.id} className={cn("min-h-11 items-center px-6 text-sm font-semibold transition-colors", mode === m.id ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
                       {m.label}
@@ -220,6 +219,7 @@ export function App() {
           </>
         )}
 
+        <div className="meander" aria-hidden />
         <footer className="pb-6 text-center text-[11px] text-muted-foreground">
           Sounds: Splendid Grand Piano, FluidR3_GM (CC-BY 3.0) and MusyngKite (CC-BY-SA 3.0) soundfonts via smplr. Ukulele recordings by Simone Piervergili (CC0). Chord shapes from chords-db (MIT).
         </footer>

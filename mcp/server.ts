@@ -1,10 +1,10 @@
-// VoiceOS launches this over stdio. It only relays tool calls to the Maestro backend,
+// VoiceOS launches this over stdio. It only relays tool calls to the Trebly backend,
 // so the web app keeps running when VoiceOS restarts it. Never write to stdout here: it is the MCP channel.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
-const BACKEND = process.env.MAESTRO_URL ?? "http://localhost:8787";
+const BACKEND = process.env.TREBLY_URL ?? "http://localhost:8787";
 
 async function call(tool: string, args: Record<string, unknown> = {}) {
   try {
@@ -17,19 +17,19 @@ async function call(tool: string, args: Record<string, unknown> = {}) {
     return { content: [{ type: "text" as const, text }] };
   } catch {
     return {
-      content: [{ type: "text" as const, text: "The Maestro app isn't running. Start it with `npm run dev` in the project folder." }],
+      content: [{ type: "text" as const, text: "The Trebly app isn't running. Start it with `npm run dev` in the project folder." }],
       isError: true,
     };
   }
 }
 
-const server = new McpServer({ name: "maestro", version: "0.1.0" });
+const server = new McpServer({ name: "trebly", version: "0.1.0" });
 
 server.registerTool(
   "pick_instrument",
   {
     description:
-      "Switch the Maestro instrument tutor to an instrument, e.g. piano, guitar, ukulele, bass, violin, flute, sitar, kalimba. Use when the user says which instrument they want to play or learn.",
+      "Switch the Trebly instrument tutor to an instrument, e.g. piano, guitar, ukulele, bass, violin, flute, sitar, kalimba. Use when the user says which instrument they want to play or learn.",
     inputSchema: { instrument: z.string().describe("Instrument name in plain words") },
   },
   (args) => call("pick_instrument", args),
@@ -37,13 +37,13 @@ server.registerTool(
 
 server.registerTool(
   "whats_loaded",
-  { description: "Say which instrument Maestro currently has loaded, and how its strings or keys are laid out." },
+  { description: "Say which instrument Trebly currently has loaded, and how its strings or keys are laid out." },
   () => call("whats_loaded"),
 );
 
 server.registerTool(
   "list_instruments",
-  { description: "List every instrument Maestro can play." },
+  { description: "List every instrument Trebly can play." },
   () => call("list_instruments"),
 );
 
@@ -92,7 +92,7 @@ server.registerTool(
   "find_song",
   {
     description:
-      "Look up a song or tune by name and load its sheet music into Maestro, ready to play. Works for traditional and public-domain tunes (folk tunes, Twinkle Twinkle, Ode to Joy, Amazing Grace). Use when the user asks to play or learn a song and no sheet is loaded.",
+      "Look up a song or tune by name and load its sheet music into Trebly, ready to play. Works for traditional and public-domain tunes (folk tunes, Twinkle Twinkle, Ode to Joy, Amazing Grace). Use when the user asks to play or learn a song and no sheet is loaded.",
     inputSchema: { name: z.string().describe('Song or tune name, e.g. "Drowsy Maggie" or "Ode to Joy"') },
   },
   (args) => call("find_song", args),
@@ -133,7 +133,7 @@ server.registerTool(
 
 server.registerTool(
   "scan_instrument",
-  { description: "Open the camera in the Maestro app so the user can show their instrument; Maestro identifies it from the photo and loads it. Use for 'scan my instrument', 'what instrument is this', 'look at my guitar'." },
+  { description: "Open the camera in the Trebly app so the user can show their instrument; Trebly identifies it from the photo and loads it. Use for 'scan my instrument', 'what instrument is this', 'look at my guitar'." },
   () => call("scan_instrument"),
 );
 
@@ -141,7 +141,7 @@ server.registerTool(
   "start_practice",
   {
     description:
-      "Start practice mode: Maestro listens through the microphone while the user plays the loaded sheet music on their real instrument, checks each note, and shows the correct fingering when they get one wrong. Use for 'let me practice this', 'listen to me play', 'practice bars 3 to 6'.",
+      "Start practice mode: Trebly listens through the microphone while the user plays the loaded sheet music on their real instrument, checks each note, and shows the correct fingering when they get one wrong. Use for 'let me practice this', 'listen to me play', 'practice bars 3 to 6'.",
     inputSchema: {
       from_bar: z.number().optional().describe("First bar to practice (default: the start)"),
       to_bar: z.number().optional().describe("Last bar to practice (default: the end)"),
@@ -164,7 +164,7 @@ server.registerTool(
 
 server.registerTool(
   "stop",
-  { description: "Stop whatever Maestro is playing." },
+  { description: "Stop whatever Trebly is playing." },
   () => call("stop"),
 );
 

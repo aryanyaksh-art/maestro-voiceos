@@ -1,7 +1,7 @@
-# Maestro
+# Trebly
 
 Pick (or scan) any instrument, play it in the browser, and learn it by talking to VoiceOS.
-Say *"how do I play a G chord on ukulele?"* and Maestro lights up exactly where each finger goes, plays it, and VoiceOS reads you the steps.
+Say *"how do I play a G chord on ukulele?"* and Trebly lights up exactly where each finger goes, plays it, and VoiceOS reads you the steps.
 
 Built for Terminal X26.
 
@@ -33,7 +33,7 @@ Open http://localhost:5180 and click once to turn on sound (browsers block audio
 
 ## Connect VoiceOS
 
-VoiceOS → **Settings → Integrations → Custom Integrations → Add**, name it **Maestro**, and set the launch command to:
+VoiceOS → **Settings → Integrations → Custom Integrations → Add**, name it **Trebly**, and set the launch command to:
 
 ```
 npx tsx C:\full\path\to\maestro\mcp\server.ts
@@ -60,7 +60,7 @@ Keep `npm run dev` running, then try:
 | `sheet_info` | Title, bars, key, tempo of the loaded sheet |
 | `play_sheet` | Play the sheet (optional bpm, from_bar, to_bar) with note highlights |
 | `explain_bar` | Teach one bar: which notes and where to put your fingers, played slowly |
-| `scan_instrument` | Open the camera; Maestro identifies the instrument from the photo and loads it |
+| `scan_instrument` | Open the camera; Trebly identifies the instrument from the photo and loads it |
 | `start_practice` | Listen through the mic while you play the sheet; checks each note |
 | `stop_practice` / `what_did_i_get_wrong` | Stop and read out which bars you missed or played flat/sharp |
 | `stop` | Stop playback |

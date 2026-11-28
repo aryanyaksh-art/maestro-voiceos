@@ -46,7 +46,7 @@ export function SheetView({ sheet, cursor }: { sheet: SheetInfo; cursor?: number
     }
   }, [cursor]);
 
-  return <div ref={host} className="sheet rounded-xl bg-black/30 p-4" aria-label={`Sheet music for ${sheet.title}`} />;
+  return <div ref={host} className="sheet rounded-xl bg-card p-4" aria-label={`Sheet music for ${sheet.title}`} />;
 }
 
 interface Props {
@@ -79,12 +79,12 @@ export function SheetPanel({ sheet, cursor, tempo, onTempo, onPlay, notice, setN
           <>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h3 className="font-display text-2xl tracking-wide text-gold-light">{sheet.title}</h3>
+                <h3 className="font-display text-2xl tracking-wide text-brand-light">{sheet.title}</h3>
                 <p className="text-sm text-muted-foreground">
                   <CountUp to={sheet.bars} duration={0.8} /> bars · {sheet.meter} · {sheet.key} · from {sheet.source}
                 </p>
               </div>
-              <AttractButton onClick={onPlay} className="min-h-11 bg-gold! px-6 text-primary-foreground! hover:bg-gold-light!">
+              <AttractButton onClick={onPlay} className="min-h-11 bg-brand! px-6 text-primary-foreground! hover:bg-brand-light!">
                 Play it
               </AttractButton>
             </div>
@@ -93,7 +93,7 @@ export function SheetPanel({ sheet, cursor, tempo, onTempo, onPlay, notice, setN
         ) : (
           <div className="grid min-h-64 place-items-center rounded-xl border border-dashed border-border text-center text-muted-foreground">
             <div className="space-y-1 px-6">
-              <p className="font-display text-lg text-gold-light">No sheet music yet</p>
+              <p className="font-display text-lg text-brand-light">No sheet music yet</p>
               <p className="text-sm">Drop a file on the right, or ask VoiceOS: “find Drowsy Maggie”.</p>
             </div>
           </div>
@@ -107,7 +107,7 @@ export function SheetPanel({ sheet, cursor, tempo, onTempo, onPlay, notice, setN
 
       <aside className="space-y-5">
         <form
-          className="flex items-center gap-2 rounded-full border border-border bg-card px-4 focus-within:border-gold"
+          className="flex items-center gap-2 rounded-full border border-border bg-card px-4 focus-within:border-brand"
           onSubmit={(e) => {
             e.preventDefault();
             find();

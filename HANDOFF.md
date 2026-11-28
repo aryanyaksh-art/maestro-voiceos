@@ -1,4 +1,4 @@
-# Handoff: Maestro (Terminal X26 hackathon)
+# Handoff: Trebly (Terminal X26 hackathon)
 
 Repo: https://github.com/aryanyaksh-art/maestro-voiceos (private). Read this first, then `README.md` and `docs/resources.md`.
 

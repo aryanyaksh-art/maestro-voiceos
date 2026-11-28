@@ -1,5 +1,5 @@
 {
-  "name": "maestro",
+  "name": "trebly",
   "version": "0.1.0",
   "description": "Voice-controlled instrument tutor: pick or scan any instrument, play it in the browser, learn it with VoiceOS.",
   "private": true,

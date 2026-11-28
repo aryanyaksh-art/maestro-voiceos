@@ -4,7 +4,7 @@ import { askGemini } from "./gemini.ts";
 export interface Identification {
   /** What the model says is in the photo, in its own words. */
   saw: string | null;
-  /** The closest instrument Maestro can play. */
+  /** The closest instrument Trebly can play. */
   match: string | null;
   confidence: number;
   note: string;

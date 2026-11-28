@@ -11,7 +11,7 @@ const tsx = join(root, "node_modules", "tsx", "dist", "cli.mjs");
 const child = spawn(process.execPath, [tsx, join(root, "mcp", "server.ts")], { stdio: "inherit", cwd: root });
 child.on("exit", (code) => process.exit(code ?? 0));
 child.on("error", (err) => {
-  console.error("Maestro MCP failed to start:", err.message);
+  console.error("Trebly MCP failed to start:", err.message);
   process.exit(1);
 });
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => child.kill(sig));

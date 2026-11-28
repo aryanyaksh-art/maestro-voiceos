@@ -43,12 +43,12 @@ export function VoiceButton({ connected, activity, examples }: Props) {
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className={cn("relative inline-flex min-h-12 items-center gap-3 rounded-full border px-5 text-sm font-semibold transition-colors duration-150", connected ? "border-gold bg-gold text-primary-foreground" : "border-border bg-card text-muted-foreground")}
+        className={cn("relative inline-flex min-h-12 items-center gap-3 rounded-full border px-5 text-sm font-semibold transition-colors duration-150", connected ? "border-brand bg-brand text-primary-foreground" : "border-border bg-card text-muted-foreground")}
       >
-        {pulse && <span className="absolute inset-0 animate-ping rounded-full bg-gold/50" aria-hidden />}
+        {pulse && <span className="absolute inset-0 animate-ping rounded-full bg-brand/50" aria-hidden />}
         <Mic className="relative size-5" aria-hidden />
         <span className="relative">Voice</span>
-        <span className={cn("relative size-2 rounded-full", connected ? "bg-emerald-700" : "bg-destructive")} aria-label={connected ? "VoiceOS connected" : "VoiceOS not connected"} />
+        <span className={cn("relative size-2 rounded-full", connected ? "bg-olive-deep" : "bg-destructive")} aria-label={connected ? "VoiceOS connected" : "VoiceOS not connected"} />
       </button>
 
       <AnimatePresence>
@@ -59,7 +59,7 @@ export function VoiceButton({ connected, activity, examples }: Props) {
             exit={{ opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.15 }}
             style={{ transformOrigin: "top right" }}
-            className="absolute right-0 top-full z-40 mt-3 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-gold/20 bg-card p-5 shadow-2xl"
+            className="absolute right-0 top-full z-40 mt-3 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-brand/20 bg-card p-5 shadow-2xl"
           >
             <p className="text-sm">{connected ? "Hold your VoiceOS key and just ask." : "The app can't reach its server. Run npm run dev."}</p>
             <h3 className="mb-2 mt-4 text-[11px] uppercase tracking-[0.3em] text-muted-foreground">Try saying</h3>
@@ -73,7 +73,7 @@ export function VoiceButton({ connected, activity, examples }: Props) {
               {activity.length === 0 && <li className="text-sm text-muted-foreground">Nothing yet.</li>}
               {activity.slice(0, 5).map((a, i) => (
                 <li key={`${activity.length - i}-${a.at}`} className="flex items-center gap-2 text-sm">
-                  <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold uppercase", a.source === "voice" ? "bg-gold text-primary-foreground" : "bg-secondary text-muted-foreground")}>{a.source === "voice" ? "Voice" : "App"}</span>
+                  <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold uppercase", a.source === "voice" ? "bg-brand text-primary-foreground" : "bg-secondary text-muted-foreground")}>{a.source === "voice" ? "Voice" : "App"}</span>
                   <span className="truncate">{a.text}</span>
                 </li>
               ))}

@@ -110,11 +110,11 @@ export function ScanDialog({ open, auto, onClose }: Props) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-40 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} onClick={close}>
+        <motion.div className="fixed inset-0 z-40 grid place-items-center bg-[#2b2418]/60 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} onClick={close}>
           <motion.div
             role="dialog"
             aria-label="Scan your instrument"
-            className="w-full max-w-xl overflow-hidden rounded-3xl border border-gold/20 bg-card shadow-2xl"
+            className="w-full max-w-xl overflow-hidden rounded-3xl border border-brand/20 bg-card shadow-2xl"
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98 }}
@@ -122,7 +122,7 @@ export function ScanDialog({ open, auto, onClose }: Props) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 pt-4">
-              <h2 className="font-display text-lg tracking-wide text-gold-light">Scan your instrument</h2>
+              <h2 className="font-display text-lg tracking-wide text-brand-light">Scan your instrument</h2>
               <button onClick={close} aria-label="Close" className="grid size-11 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground">
                 <X className="size-5" />
               </button>
@@ -134,16 +134,16 @@ export function ScanDialog({ open, auto, onClose }: Props) {
                 {phase === "camera" && cameraError && <p className="absolute inset-0 grid place-items-center px-8 text-center text-sm text-muted-foreground">{cameraError}</p>}
                 <AnimatePresence>
                   {count !== undefined && (
-                    <motion.span key={count} className="gold-text absolute inset-0 grid place-items-center font-display text-8xl" initial={{ opacity: 0, scale: 1.4 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+                    <motion.span key={count} className="brand-text absolute inset-0 grid place-items-center font-display text-8xl" initial={{ opacity: 0, scale: 1.4 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
                       {count}
                     </motion.span>
                   )}
                 </AnimatePresence>
-                {phase === "thinking" && <p className="absolute inset-0 grid animate-pulse place-items-center font-display text-xl text-gold-light">Looking closely…</p>}
+                {phase === "thinking" && <p className="absolute inset-0 grid animate-pulse place-items-center font-display text-xl text-brand-light">Looking closely…</p>}
                 {phase === "result" && result && (
                   <div className="absolute inset-0 grid place-items-center px-8 text-center" aria-live="polite">
                     <div className="space-y-2">
-                      {result.instrument && <p className="gold-text font-display text-5xl">{result.instrument}</p>}
+                      {result.instrument && <p className="brand-text font-display text-5xl">{result.instrument}</p>}
                       <p className="text-base text-foreground/90">{result.text}</p>
                     </div>
                   </div>
@@ -153,10 +153,10 @@ export function ScanDialog({ open, auto, onClose }: Props) {
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                 {phase === "camera" && (
                   <>
-                    <button onClick={capture} disabled={!!cameraError} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gold px-6 text-sm font-semibold text-primary-foreground transition-transform active:scale-95 disabled:opacity-40">
+                    <button onClick={capture} disabled={!!cameraError} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-primary-foreground transition-transform active:scale-95 disabled:opacity-40">
                       <Camera className="size-4" aria-hidden /> Take photo
                     </button>
-                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border px-6 text-sm transition-colors hover:border-gold">
+                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border px-6 text-sm transition-colors hover:border-brand">
                       <ImageUp className="size-4" aria-hidden /> Upload a photo
                       <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
                     </label>
@@ -165,11 +165,11 @@ export function ScanDialog({ open, auto, onClose }: Props) {
                 {phase === "result" && (
                   <>
                     {result?.ok ? (
-                      <button onClick={close} className="inline-flex min-h-11 items-center rounded-full bg-gold px-6 text-sm font-semibold text-primary-foreground">
+                      <button onClick={close} className="inline-flex min-h-11 items-center rounded-full bg-brand px-6 text-sm font-semibold text-primary-foreground">
                         Start playing
                       </button>
                     ) : (
-                      <button onClick={() => setAttempt((a) => a + 1)} className="inline-flex min-h-11 items-center rounded-full border border-gold px-6 text-sm text-gold-light">
+                      <button onClick={() => setAttempt((a) => a + 1)} className="inline-flex min-h-11 items-center rounded-full border border-brand px-6 text-sm text-brand-light">
                         Try again
                       </button>
                     )}

@@ -39,13 +39,13 @@ export function PlayerBar({ performance, instrumentName, playing, progress, onTo
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-4">
-      <div className="pointer-events-auto flex w-full max-w-4xl items-center gap-4 rounded-2xl border border-gold/20 bg-black/70 p-3 pr-4 shadow-[0_20px_60px_rgba(0,0,0,0.6)] backdrop-blur-xl">
-        <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-gold-light via-gold to-gold-deep text-primary-foreground">
+      <div className="pointer-events-auto flex w-full max-w-4xl items-center gap-4 rounded-2xl border border-brand/20 bg-card/90 p-3 pr-4 shadow-[0_20px_50px_rgba(80,55,25,0.25)] backdrop-blur-xl">
+        <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-light via-brand to-brand-deep text-primary-foreground">
           <Music2 className="size-6" aria-hidden />
         </div>
 
         <div className="min-w-0 basis-56 shrink-0">
-          <p className="truncate font-display text-sm tracking-wide text-gold-light">{title}</p>
+          <p className="truncate font-display text-sm tracking-wide text-brand-light">{title}</p>
           <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">{subtitle}</p>
         </div>
 
@@ -53,7 +53,7 @@ export function PlayerBar({ performance, instrumentName, playing, progress, onTo
           {bars.map((h, i) => (
             <span
               key={i}
-              className={cn("flex-1 rounded-full transition-colors duration-150", i / BARS < progress ? "bg-gold" : "bg-white/15")}
+              className={cn("flex-1 rounded-full transition-colors duration-150", i / BARS < progress ? "bg-brand" : "bg-foreground/15")}
               style={{ height: `${Math.round(h * 100)}%` }}
             />
           ))}
@@ -67,10 +67,10 @@ export function PlayerBar({ performance, instrumentName, playing, progress, onTo
           <button
             onClick={onToggle}
             aria-label={playing ? "Stop" : "Play again"}
-            className="relative grid size-12 shrink-0 place-items-center rounded-full border-2 border-gold text-gold transition-transform duration-150 active:scale-95"
+            className="relative grid size-12 shrink-0 place-items-center rounded-full border-2 border-brand text-brand transition-transform duration-150 active:scale-95"
           >
-            {playing && <GlowEffect colors={["#d4af6a", "#f3dca3", "#8a6a2f"]} mode="pulse" blur="medium" duration={2} />}
-            <span className="relative grid size-full place-items-center rounded-full bg-black">
+            {playing && <GlowEffect colors={["#b5603b", "#d58a5a", "#8c4527"]} mode="pulse" blur="medium" duration={2} />}
+            <span className="relative grid size-full place-items-center rounded-full bg-card">
               {playing ? <Pause className="size-5" /> : <Play className="size-5 translate-x-[1px]" />}
             </span>
           </button>

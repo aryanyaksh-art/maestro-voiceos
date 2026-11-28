@@ -8,7 +8,7 @@ import { resolveInstrument } from "../shared/instruments.ts";
 import { abcFromImageOrPdf, abcFromMusicXml, midiToAbc } from "./sheet.ts";
 import { loadSheet, runTool, TOOLS, type Hub } from "./tools.ts";
 
-const PORT = Number(process.env.MAESTRO_PORT ?? 8787);
+const PORT = Number(process.env.TREBLY_PORT ?? 8787);
 const app = express();
 app.use(express.json({ limit: "20mb" }));
 
@@ -113,5 +113,5 @@ app.post("/api/sheet", async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Maestro backend on http://localhost:${PORT}`);
+  console.log(`Trebly backend on http://localhost:${PORT}`);
 });

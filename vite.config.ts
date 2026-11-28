@@ -3,7 +3,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-const backend = `http://localhost:${process.env.MAESTRO_PORT ?? 8787}`;
+const backend = `http://localhost:${process.env.TREBLY_PORT ?? 8787}`;
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
