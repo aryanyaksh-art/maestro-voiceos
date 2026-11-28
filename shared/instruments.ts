@@ -1,5 +1,8 @@
 export type Layout = "keyboard" | "fretboard";
 
+export type Family = "Keys" | "Strings" | "Fretted" | "Woodwinds" | "Brass" | "Percussion" | "World & more";
+export const FAMILY_ORDER: Family[] = ["Keys", "Strings", "Woodwinds", "Brass", "Percussion", "Fretted", "World & more"];
+
 export interface InstrumentDef {
   id: string;
   name: string;
@@ -12,6 +15,7 @@ export interface InstrumentDef {
   tuning?: string[];
   stringNames?: string[];
   frets?: number;
+  family?: Family;
   /** True when this instrument has hand-written chord shapes. */
   featured?: boolean;
 }
@@ -91,7 +95,13 @@ const GM_KEYBOARD: [string, number, ...string[]][] = [
   ["violin", 4, "fiddle"],
   ["viola", 4],
   ["cello", 3, "violoncello"],
-  ["contrabass", 2, "double bass", "upright bass", "string bass"],
+  ["contrabass", 2, "double bass", "upright bass", "string bass", "bass viol"],
+  ["english_horn", 4, "english horn", "cor anglais"],
+  ["soprano_sax", 4, "soprano saxophone"],
+  ["baritone_sax", 2, "baritone saxophone", "bari sax"],
+  ["timpani", 2, "kettle drums", "kettledrums", "timps"],
+  ["tubular_bells", 4, "tubular bells", "chimes", "orchestral chimes"],
+  ["choir_aahs", 4, "choir", "voice", "vocals"],
   ["flute", 5],
   ["piccolo", 5],
   ["recorder", 5],
@@ -129,7 +139,26 @@ const GM_KEYBOARD: [string, number, ...string[]][] = [
   ["lead_1_square", 4, "synth", "synthesizer", "chiptune"],
 ];
 
+/** Orchestra instruments that reuse another instrument's recording, pitched into their own range. */
+const ORCHESTRA_EXTRA: [id: string, name: string, sound: string, baseOctave: number, ...aliases: string[]][] = [
+  ["bass_clarinet", "Bass clarinet", "clarinet", 3],
+  ["contrabassoon", "Contrabassoon", "bassoon", 2, "double bassoon"],
+  ["cornet", "Cornet", "trumpet", 4],
+];
+
 const DISPLAY_NAMES: Record<string, string> = {
+  english_horn: "English horn",
+  contrabass: "Double bass",
+  tubular_bells: "Tubular bells",
+  choir_aahs: "Choir",
+  french_horn: "French horn",
+  alto_sax: "Alto saxophone",
+  tenor_sax: "Tenor saxophone",
+  soprano_sax: "Soprano saxophone",
+  baritone_sax: "Baritone saxophone",
+  pan_flute: "Pan flute",
+  steel_drums: "Steel drums",
+  music_box: "Music box",
   lead_1_square: "Synth",
   electric_guitar_clean: "Electric Guitar",
   electric_piano_1: "Electric Piano",
@@ -156,6 +185,11 @@ BY_ALIAS.set("baritone", FRETTED[1]);
 BY_ALIAS.set("banjo", FRETTED[2]);
 BY_ALIAS.set("tenor banjo", FRETTED[2]);
 
+for (const [id, name, sound, baseOctave, ...aliases] of ORCHESTRA_EXTRA) {
+  const def: InstrumentDef = { id, name, layout: "keyboard", sound, baseOctave };
+  for (const key of [id, name.toLowerCase(), ...aliases]) BY_ALIAS.set(key, def);
+}
+
 for (const [gm, baseOctave, ...aliases] of GM_KEYBOARD) {
   const def: InstrumentDef = { id: gm, name: titleCase(gm), layout: "keyboard", sound: gm, baseOctave };
   for (const key of [gm, gm.replace(/_/g, " "), ...aliases]) BY_ALIAS.set(key, def);
@@ -175,3 +209,47 @@ export function getInstrument(id: string): InstrumentDef {
 }
 
 export const ALL_INSTRUMENT_NAMES = [...new Set([...BY_ALIAS.values()].map((d) => d.name))].sort();
+
+// ---------- families, for browsing ----------
+
+const FAMILIES: Record<Family, string[]> = {
+  Keys: ["piano", "church_organ", "harpsichord", "electric_piano_1", "accordion"],
+  Strings: ["violin", "viola", "cello", "contrabass", "orchestral_harp"],
+  Woodwinds: ["piccolo", "flute", "oboe", "english_horn", "clarinet", "bass_clarinet", "bassoon", "contrabassoon", "soprano_sax", "alto_sax", "tenor_sax", "baritone_sax", "recorder", "pan_flute", "ocarina", "shakuhachi"],
+  Brass: ["trumpet", "cornet", "french_horn", "trombone", "tuba"],
+  Percussion: ["timpani", "glockenspiel", "xylophone", "marimba", "vibraphone", "tubular_bells", "celesta", "steel_drums", "kalimba", "music_box"],
+  Fretted: ["guitar", "electric_guitar_clean", "ukulele", "baritone-ukulele", "bass", "mandolin", "tenor-banjo"],
+  "World & more": ["sitar", "koto", "shamisen", "bagpipe", "harmonica", "choir_aahs", "lead_1_square"],
+};
+
+const uniqueDefs = [...new Set(BY_ALIAS.values())];
+for (const [family, ids] of Object.entries(FAMILIES) as [Family, string[]][]) {
+  for (const id of ids) {
+    const def = uniqueDefs.find((d) => d.id === id);
+    if (def) def.family = family;
+  }
+}
+
+/** Every instrument, grouped by family, in the order an orchestra lists them. */
+export function instrumentsByFamily(): { family: Family; instruments: InstrumentDef[] }[] {
+  return FAMILY_ORDER.map((family) => ({
+    family,
+    instruments: FAMILIES[family].map((id) => uniqueDefs.find((d) => d.id === id)).filter((d): d is InstrumentDef => !!d),
+  }));
+}
+
+export const POPULAR = ["piano", "guitar", "ukulele", "violin", "flute", "trumpet", "cello"].map((id) => uniqueDefs.find((d) => d.id === id)!);
+
+/** Instruments whose name or any nickname contains what was typed, best matches first. */
+export function searchInstruments(query: string, limit = 8): InstrumentDef[] {
+  const q = normalize(query);
+  if (!q) return [];
+  const scored = new Map<InstrumentDef, number>();
+  for (const [alias, def] of BY_ALIAS) {
+    const at = alias.indexOf(q);
+    if (at < 0) continue;
+    const score = (at === 0 ? 0 : 2) + (alias === q ? -2 : 0) + alias.length / 100;
+    scored.set(def, Math.min(scored.get(def) ?? 9, score));
+  }
+  return [...scored].sort((a, b) => a[1] - b[1]).slice(0, limit).map(([d]) => d);
+}
