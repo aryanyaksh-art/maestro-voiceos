@@ -28,6 +28,8 @@ export async function askGemini(parts: GeminiPart[], timeoutMs = 60_000): Promis
         if (text) return text;
       } catch (e) {
         lastError = e;
+        // A bad image won't get better with another key or model.
+        if (String((e as Error).message).includes("Unable to process input image")) throw new Error("I couldn't read that image. Try a different photo.");
       }
     }
   }

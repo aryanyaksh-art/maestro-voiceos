@@ -56,6 +56,7 @@ export type ServerMessage =
   | { type: "sheet"; sheet: SheetInfo }
   | { type: "practice"; plan: PracticePlan }
   | { type: "practiceStop" }
+  | { type: "scan" }
   | { type: "stop" }
   | { type: "activity"; entry: ActivityEntry };
 

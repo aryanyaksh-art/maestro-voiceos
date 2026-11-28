@@ -7,6 +7,8 @@ import { callTool, useBridge, type BridgeEvent } from "./bridge.ts";
 import { Fretboard } from "./components/Fretboard.tsx";
 import { Keyboard } from "./components/Keyboard.tsx";
 import { PlayerBar } from "./components/PlayerBar.tsx";
+import { ScanDialog } from "./components/ScanDialog.tsx";
+import { Camera } from "lucide-react";
 import { PracticePanel } from "./components/PracticePanel.tsx";
 import { SheetPanel } from "./components/SheetPanel.tsx";
 import LightRays from "@/components/LightRays";
@@ -54,6 +56,7 @@ export function App() {
   const [sheet, setSheet] = useState<SheetInfo>();
   const [tempo, setTempo] = useState(100);
   const [plan, setPlan] = useState<PracticePlan>();
+  const [scan, setScan] = useState<{ open: boolean; auto: boolean }>({ open: false, auto: false });
   const practice = usePractice(audio.current, plan);
   const practicing = practice.status === "listening" || practice.status === "starting";
 
@@ -81,7 +84,8 @@ export function App() {
       setSheet(msg.sheet);
       setTab("sheet");
       setNotice(undefined);
-    } else if (msg.type === "practice") {
+    } else if (msg.type === "scan") setScan({ open: true, auto: true });
+    else if (msg.type === "practice") {
       performer.stop();
       setPlan(msg.plan);
       setTab("practice");
@@ -187,6 +191,9 @@ export function App() {
               {ALL_INSTRUMENT_NAMES.map((n) => <option key={n} value={n} />)}
             </datalist>
           </form>
+          <button onClick={() => setScan({ open: true, auto: false })} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-gold/40 px-5 text-sm text-gold-light backdrop-blur transition-colors hover:bg-gold/10">
+            <Camera className="size-4" aria-hidden /> Scan
+          </button>
         </section>
         {notice && tab !== "sheet" && (
           <p className="cursor-pointer text-center text-sm text-destructive" onClick={() => setNotice(undefined)}>
@@ -270,6 +277,8 @@ export function App() {
           Sounds: Splendid Grand Piano, FluidR3_GM (CC-BY 3.0) and MusyngKite (CC-BY-SA 3.0) soundfonts via smplr.
         </footer>
       </main>
+
+      <ScanDialog open={scan.open} auto={scan.auto} onClose={() => setScan({ open: false, auto: false })} />
 
       <PlayerBar
         performance={performer.current}

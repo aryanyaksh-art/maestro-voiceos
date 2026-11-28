@@ -132,6 +132,12 @@ server.registerTool(
 );
 
 server.registerTool(
+  "scan_instrument",
+  { description: "Open the camera in the Maestro app so the user can show their instrument; Maestro identifies it from the photo and loads it. Use for 'scan my instrument', 'what instrument is this', 'look at my guitar'." },
+  () => call("scan_instrument"),
+);
+
+server.registerTool(
   "start_practice",
   {
     description:

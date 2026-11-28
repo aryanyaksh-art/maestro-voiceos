@@ -3,6 +3,8 @@ import { createServer } from "node:http";
 import express from "express";
 import { WebSocket, WebSocketServer } from "ws";
 import type { ActivityEntry, ClientMessage, ServerMessage } from "../shared/protocol.ts";
+import { identifyInstrument } from "./scan.ts";
+import { resolveInstrument } from "../shared/instruments.ts";
 import { abcFromImageOrPdf, abcFromMusicXml, midiToAbc } from "./sheet.ts";
 import { loadSheet, runTool, TOOLS, type Hub } from "./tools.ts";
 
@@ -55,6 +57,30 @@ app.post("/api/tool/:name", async (req, res) => {
   const source = req.query.source === "web" ? "web" : "voice";
   const result = await runTool(req.params.name, req.body ?? {}, hub, source);
   res.status(result.ok ? 200 : 404).json(result);
+});
+
+// Camera scan: a photo of an instrument in, the matching instrument loaded.
+app.post("/api/scan", async (req, res) => {
+  const { base64, mime = "image/jpeg" } = req.body as { base64?: string; mime?: string };
+  if (!base64) {
+    res.status(400).json({ ok: false, text: "No photo received." });
+    return;
+  }
+  try {
+    const id = await identifyInstrument(base64, mime);
+    const def = (id.match && resolveInstrument(id.match)) || (id.saw && resolveInstrument(id.saw)) || undefined;
+    const sawText = id.saw ? `I see ${/^[aeiou]/i.test(id.saw) ? "an" : "a"} ${id.saw}.` : id.note || "I don't see an instrument.";
+    if (!def || id.confidence < 0.35) {
+      hub.broadcast({ type: "activity", entry: { at: Date.now(), source: "web", text: `scan: ${id.saw ?? "no instrument"}` } });
+      res.json({ ok: false, saw: id.saw, text: id.saw ? `${sawText} I can't play that one yet. Pick another instrument, or try a clearer photo.` : `${sawText} Try again with the whole instrument in view.` });
+      return;
+    }
+    await runTool("pick_instrument", { instrument: def.id }, hub, "web");
+    hub.broadcast({ type: "activity", entry: { at: Date.now(), source: "web", text: `scan: ${id.saw} → ${def.name}` } });
+    res.json({ ok: true, saw: id.saw, instrument: def.name, confidence: id.confidence, text: `${sawText} Loaded ${def.name}.` });
+  } catch (e) {
+    res.status(502).json({ ok: false, text: (e as Error).message });
+  }
 });
 
 // Upload sheet music: ABC/text, MIDI, MusicXML, or a photo/PDF (read by Gemini).

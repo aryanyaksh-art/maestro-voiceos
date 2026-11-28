@@ -130,6 +130,11 @@ export const TOOLS: Record<string, Tool> = {
     return "Stopped.";
   },
 
+  scan_instrument(_args, hub) {
+    hub.broadcast({ type: "scan" });
+    return "Opening the camera in the Maestro app. Hold your instrument up to the camera. It will take the photo after a short countdown.";
+  },
+
   start_practice(args, hub) {
     if (!hub.sheet) return NO_SHEET;
     const def = getInstrument(hub.instrumentId);

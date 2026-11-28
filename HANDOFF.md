@@ -27,10 +27,12 @@ Click once on the page to unlock audio. Test the VoiceOS path without VoiceOS: a
 
 - **Step 3: practice mode.** `src/hooks/usePractice.ts` listens on the mic with pitchy (monophonic), needs ~90ms of a steady note, matches by pitch class (octave-agnostic), flags notes off by more than 28 cents, plays the right note as a hint after 2 wrong tries (mic muted 1.5s so it doesn't hear itself) and skips after 4. Reports go to the server over the WebSocket (`practiceReport`) so `what_did_i_get_wrong` can read them out. UI: `src/components/PracticePanel.tsx` (ECharts gauge + written-vs-played chart). Tools: start_practice(from_bar,to_bar), stop_practice, what_did_i_get_wrong. Verified with a synthetic tone fed to the same detector (dev-only `window.__practiceSim`); the real microphone is blocked in the preview pane, so it still needs a test on a real instrument.
 
+- **Step 4: camera scan.** `src/components/ScanDialog.tsx` (camera or photo upload, optional countdown) posts a JPEG to `POST /api/scan`; `server/scan.ts` asks Gemini to name the instrument and pick the closest from our list (rejects non-instruments and confidence under 0.35), then loads it. Voice tool `scan_instrument` opens the dialog with a 4-second countdown. Tested with real Wikimedia photos via the API and the upload path in the UI (guitar, violin, sitar right; a banjo-ukulele read as banjo; a mountain and a corrupt file rejected politely). The live camera itself is untested because the preview pane blocks it.
+
 ## Next steps
 3. **Test practice mode with a real instrument and mic**: check pitchy accuracy for guitar/ukulele, that VoiceOS and the browser mic coexist (VoiceOS may only listen while its hotkey is held), and tune MIN_LEVEL/HOLD_MS in usePractice.ts. Possible upgrade: chords via @spotify/basic-pitch on a recorded clip.
-4. Camera scan to identify an instrument (Gemini vision), real CC0 ukulele samples (NeoSoundFonts/SimonePiervergili-Ukulele, see docs/resources.md).
-5. Polish: untested paths are the photo/PDF/MusicXML upload (needs a real image to try), real VoiceOS (only a stand-in MCP client was used), and sound through speakers.
+4. Real CC0 ukulele samples (NeoSoundFonts/SimonePiervergili-Ukulele, see docs/resources.md) instead of the nylon-guitar sound.
+5. Polish: untested paths are the photo/PDF/MusicXML sheet upload (needs a real image of sheet music), the live camera and microphone, real VoiceOS (only a stand-in MCP client was used), and sound through speakers.
 
 ## Gotchas
 - Gemini: the user's main key works with `gemini-2.5-flash`. Two teammate keys (they start with `AQ.`) return "model no longer available to new users" for 2.5-flash, so they need a newer model name; list models with `ai.models.list()` to find one. Keys live in the git-ignored `.env` (`GEMINI_API_KEY`, `GEMINI_API_KEYS_BACKUP` comma-separated). They were pasted into chat, so recommend rotating them after the hackathon.
