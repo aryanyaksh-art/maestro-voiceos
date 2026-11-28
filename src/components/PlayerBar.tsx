@@ -69,7 +69,7 @@ export function PlayerBar({ performance, instrumentName, playing, progress, onTo
             aria-label={playing ? "Stop" : "Play again"}
             className="relative grid size-12 shrink-0 place-items-center rounded-full border-2 border-brand text-brand transition-transform duration-150 active:scale-95"
           >
-            {playing && <GlowEffect colors={["#b5603b", "#d58a5a", "#8c4527"]} mode="pulse" blur="medium" duration={2} />}
+            {playing && <GlowEffect colors={["#7b8d68", "#9aab87", "#5e6e4e"]} mode="pulse" blur="medium" duration={2} />}
             <span className="relative grid size-full place-items-center rounded-full bg-card">
               {playing ? <Pause className="size-5" /> : <Play className="size-5 translate-x-[1px]" />}
             </span>

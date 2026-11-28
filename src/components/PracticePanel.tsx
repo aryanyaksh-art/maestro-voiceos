@@ -10,7 +10,7 @@ import type { usePractice } from "@/hooks/usePractice";
 
 type Practice = ReturnType<typeof usePractice>;
 
-const GOLD = "#b5603b";
+const GOLD = "#7b8d68";
 const MUTED = "#6f6853";
 
 function Meter({ cents }: { cents?: number }) {
@@ -92,7 +92,7 @@ export function PracticePanel({ sheet, practice, hasPlan, cursor, onBegin }: Pro
       <div className="grid min-h-48 place-items-center rounded-xl border border-dashed border-border text-center text-muted-foreground">
         <div className="space-y-1 px-6">
           <p className="font-display text-lg text-brand-light">Load some sheet music first</p>
-          <p className="text-sm">Open the Sheet music tab, or ask VoiceOS: “find Amazing Grace”.</p>
+          <p className="text-sm">Open Sheet music, or say “find Amazing Grace”.</p>
         </div>
       </div>
     );
@@ -147,7 +147,7 @@ export function PracticePanel({ sheet, practice, hasPlan, cursor, onBegin }: Pro
               </div>
             </div>
           </div>
-          <p className="mt-4 min-h-12 text-base text-foreground/90" aria-live="polite">{feedback || (active ? "Play the highlighted note." : "Press start, then play the sheet on your instrument. I'll listen.")}</p>
+          <p className="mt-4 min-h-12 text-base text-foreground/90" aria-live="polite">{feedback || (active ? "Play the highlighted note." : "Press start, then play.")}</p>
         </div>
 
         <SheetView sheet={sheet} cursor={cursor} />

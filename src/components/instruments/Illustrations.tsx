@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 const BRASS = "#e2bb62";
 const BRASS_DARK = "#8f6a1f";
 const BRASS_MID = "#c79a3a";
-const PRESSED = "#b5603b";
+const PRESSED = "#7b8d68";
 const CREAM = "#fbf6ea";
 
 interface Svg {
@@ -23,7 +23,7 @@ function Valve({ x, y, n, pressed }: { x: number; y: number; n: number; pressed:
   );
 }
 
-/** A trumpet seen from the side. Pressed valves drop down and turn terracotta. */
+/** A trumpet seen from the side. Pressed valves drop down and turn sage. */
 export function Trumpet({ pressed = [], className }: Svg & { pressed?: number[] }) {
   return (
     <svg viewBox="0 0 640 250" role="img" aria-label="Trumpet" className={className}>

@@ -47,7 +47,6 @@ export function App() {
   const [instrumentId, setInstrumentId] = useState("piano");
   const [chosen, setChosen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [unlocked, setUnlocked] = useState(false);
   const [card, setCard] = useState({ title: "Ready", caption: "Try a chord below, or tap Voice and ask." });
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [notice, setNotice] = useState<string>();
@@ -57,6 +56,21 @@ export function App() {
   const [plan, setPlan] = useState<PracticePlan>();
   const [scan, setScan] = useState({ open: false, auto: false });
   const voice = useVoice();
+
+  // Browsers only allow sound after a first touch, so turn it on silently at the first tap or key.
+  useEffect(() => {
+    const unlock = () => {
+      void audio.current!.unlock();
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
   const practice = usePractice(audio.current, plan);
   const practicing = practice.status === "listening" || practice.status === "starting";
 
@@ -87,7 +101,7 @@ export function App() {
       setInstrumentId(msg.id);
       if (!isInitialSync()) {
         setChosen(true);
-        setCard({ title: "Ready", caption: "Try a chord below, or tap Voice and ask." });
+        setCard({ title: "", caption: "" });
       }
     } else if (msg.type === "sheet") {
       setSheet(msg.sheet);
@@ -120,7 +134,7 @@ export function App() {
     if (ok) {
       setChosen(true);
       setMode("play");
-      setCard({ title: "Ready", caption: "Try a chord below, or tap Voice and ask." });
+      setCard({ title: "", caption: "" });
     }
   };
 
@@ -140,19 +154,6 @@ export function App() {
       <div className="marble fixed inset-0 -z-10 bg-background" aria-hidden>
         <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0,transparent_calc(12.5%-1px),rgba(59,53,38,0.04)_calc(12.5%-1px),rgba(59,53,38,0.04)_12.5%)]" />
       </div>
-
-      {!unlocked && (
-        <button
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-background/95"
-          onClick={async () => {
-            await audio.current!.unlock();
-            setUnlocked(true);
-          }}
-        >
-          <Logo className="h-48 w-auto md:h-64" />
-          <span className="text-xs uppercase tracking-[0.4em] text-muted-foreground">Tap anywhere to turn on sound</span>
-        </button>
-      )}
 
       <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-6 py-5">
         <button onClick={() => setChosen(false)} aria-label="Trebly home">
@@ -179,18 +180,17 @@ export function App() {
 
         <VoiceButton voice={voice} connected={connected} activity={activity} examples={TRY_SAYING} />
       </header>
-      <div className="meander mx-auto max-w-6xl" aria-hidden />
 
       <main className="mx-auto max-w-6xl space-y-8 px-6">
         {!chosen ? (
           <InstrumentPicker onPick={pick} onScan={() => setScan({ open: true, auto: false })} notice={notice} />
         ) : (
           <>
-            <SpotlightCard theme="light" spotlightColor="rgba(181,96,59,0.14)" className="rounded-3xl border border-border bg-card p-6 shadow-[0_10px_40px_rgba(110,80,40,0.12)]">
+            <SpotlightCard theme="light" spotlightColor="rgba(123,141,104,0.14)" className="rounded-3xl border border-border bg-card p-6 shadow-[0_10px_40px_rgba(110,80,40,0.12)]">
               <InstrumentStage inst={inst} highlight={highlight} onPlay={playNote} />
             </SpotlightCard>
 
-            <p className="min-h-[3.5rem] text-center" aria-live="polite">
+            <p className="min-h-[1.5rem] text-center" aria-live="polite">
               <span className="block font-display text-sm uppercase tracking-[0.25em] text-brand">{shown.title}</span>
               <span className="mx-auto mt-1 block max-w-2xl text-sm leading-relaxed text-foreground/80">{shown.caption}</span>
             </p>
@@ -213,10 +213,6 @@ export function App() {
           </>
         )}
 
-        <div className="meander" aria-hidden />
-        <footer className="pb-6 text-center text-[11px] text-muted-foreground">
-          Sounds: Splendid Grand Piano, FluidR3_GM (CC-BY 3.0) and MusyngKite (CC-BY-SA 3.0) soundfonts via smplr. Ukulele recordings by Simone Piervergili (CC0). Chord shapes from chords-db (MIT).
-        </footer>
       </main>
 
       <ScanDialog open={scan.open} auto={scan.auto} onClose={() => setScan({ open: false, auto: false })} />

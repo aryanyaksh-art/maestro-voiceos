@@ -19,11 +19,9 @@ export function InstrumentPicker({ onPick, onScan, notice }: Props) {
 
   return (
     <section className="mx-auto flex max-w-2xl flex-col items-center pt-10 text-center">
-      <p className="text-[11px] uppercase tracking-[0.55em] text-muted-foreground">Welcome</p>
-      <h1 className="brand-text mt-3 font-display text-5xl leading-tight tracking-wide md:text-6xl">What are you playing?</h1>
-      <p className="mt-4 text-base text-foreground/80">Scan your instrument with the camera, or search for it.</p>
+      <h1 className="brand-text font-display text-5xl leading-tight tracking-wide md:text-6xl">What are you playing?</h1>
 
-      <button onClick={onScan} className="mt-8 inline-flex min-h-14 items-center gap-3 rounded-full bg-brand px-8 text-base font-semibold text-primary-foreground shadow-[0_0_40px_rgba(212,175,106,0.25)] transition-transform duration-150 active:scale-95">
+      <button onClick={onScan} className="mt-8 inline-flex min-h-14 items-center gap-3 rounded-full bg-brand px-8 text-base font-semibold text-primary-foreground shadow-[0_0_40px_rgba(123,141,104,0.25)] transition-transform duration-150 active:scale-95">
         <Camera className="size-5" aria-hidden /> Scan with camera
       </button>
 

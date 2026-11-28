@@ -3,7 +3,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Trebly: warm cream marble, terracotta pottery, olive and sage, umber ink. */
+/* Trebly: warm cream marble, logo sage green, umber ink. */
 :root {
   --radius: 0.75rem;
   --background: #eae4d4; /* the logo's cream */
@@ -12,7 +12,7 @@
   --card-foreground: #3b3526;
   --popover: #f8f4e8;
   --popover-foreground: #3b3526;
-  --primary: #b5603b;
+  --primary: #7b8d68;
   --primary-foreground: #fbf6ea;
   --secondary: #e1d9c2;
   --secondary-foreground: #3b3526;
@@ -23,10 +23,10 @@
   --destructive: #b3402f;
   --border: #d3c9ae;
   --input: #d3c9ae;
-  --ring: #b5603b;
-  --brand: #b5603b; /* terracotta */
-  --brand-light: #d58a5a;
-  --brand-deep: #8c4527;
+  --ring: #7b8d68;
+  --brand: #7b8d68; /* terracotta */
+  --brand-light: #9aab87;
+  --brand-deep: #5e6e4e;
   --olive: #6f8458;
   --olive-deep: #4f6240;
   --sage: #879674; /* the logo's note */
@@ -81,25 +81,18 @@
 
 /* ---------- Greek details ---------- */
 
-/* A band of the Greek key (meander) pattern. */
-.meander {
-  height: 14px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M0 12.5H4V1.5H20V9.5H10V5.5H15' fill='none' stroke='%23b5603b' stroke-width='1.6' stroke-linecap='square' stroke-opacity='.55'/%3E%3Cpath d='M20 12.5H28' fill='none' stroke='%23b5603b' stroke-width='1.6' stroke-opacity='.55'/%3E%3C/svg%3E");
-  background-repeat: repeat-x;
-  background-position: center;
-}
 
 /* Soft marble: faint veining over the cream. */
 .marble {
   background-image:
     radial-gradient(ellipse 80% 55% at 50% -10%, rgba(255, 250, 235, 0.95), transparent 70%),
-    radial-gradient(ellipse 60% 40% at 90% 30%, rgba(213, 138, 90, 0.1), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 90% 30%, rgba(154,171,135, 0.1), transparent 70%),
     radial-gradient(ellipse 55% 40% at 5% 70%, rgba(135, 150, 116, 0.14), transparent 70%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .brand-text {
-  background: linear-gradient(180deg, #cd7a4d 0%, #b5603b 50%, #8c4527 100%);
+  background: linear-gradient(180deg, #9aab87 0%, #7b8d68 50%, #5e6e4e 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -130,8 +123,8 @@
   padding-bottom: 8px;
   box-shadow: 0 6px 10px rgba(40, 28, 10, 0.4);
 }
-.key.lit.white { background: linear-gradient(#f4d2b6, var(--brand-light)); box-shadow: 0 0 26px rgba(181, 96, 59, 0.45) inset; }
-.key.lit.black { background: linear-gradient(#b5603b, #6e351c); }
+.key.lit.white { background: linear-gradient(#dfe8d2, var(--brand-light)); box-shadow: 0 0 26px rgba(123,141,104, 0.45) inset; }
+.key.lit.black { background: linear-gradient(#7b8d68, #4a5a3c); }
 .key.pressed { filter: brightness(0.88); transform: translateY(2px); }
 .key .label { font-size: 12px; font-weight: 700; }
 .key .kbd { font-size: 10px; opacity: 0.5; margin-bottom: 4px; }
@@ -160,7 +153,7 @@
 .fretboard .dot text { fill: #2a1708; font-weight: 800; font-size: 17px; text-anchor: middle; }
 .fretboard .open-dot { fill: none; stroke: var(--brand-light); stroke-width: 3.5; }
 
-/* abcjs sheet: umber ink on ivory, the note being played in terracotta */
+/* abcjs sheet: umber ink on ivory, the note being played in sage */
 .sheet svg { width: 100%; height: auto; }
 .sheet .abcjs-note, .sheet .abcjs-rest, .sheet .abcjs-staff, .sheet .abcjs-staff-extra, .sheet .abcjs-bar, .sheet .abcjs-title, .sheet .abcjs-meta-top, .sheet path { fill: var(--ink); stroke: var(--ink); }
 .sheet .playing, .sheet .playing * { fill: var(--brand) !important; stroke: var(--brand) !important; }
@@ -184,8 +177,8 @@
 .keyboard.bars.wood .key.black { background: linear-gradient(#a8693a, #6e421f); }
 .keyboard.bars.metal .key.white { background: linear-gradient(#f6f8f9, #a9b3ba); box-shadow: inset 0 -8px 12px rgba(40, 55, 65, 0.25); color: #41494f; }
 .keyboard.bars.metal .key.black { background: linear-gradient(#93a0a8, #5a656c); }
-.keyboard.bars .key.lit.white { background: linear-gradient(#f4d2b6, var(--brand-light)); }
-.keyboard.bars .key.lit.black { background: linear-gradient(#b5603b, #6e351c); }
+.keyboard.bars .key.lit.white { background: linear-gradient(#dfe8d2, var(--brand-light)); }
+.keyboard.bars .key.lit.black { background: linear-gradient(#7b8d68, #4a5a3c); }
 
 .fretboard.fretless .wood { fill: #231a13; }
 .fretboard.fretless .fret { stroke: #4d3f33; stroke-width: 1.5; }

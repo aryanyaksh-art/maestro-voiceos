@@ -9,6 +9,7 @@ import type { ActivityEntry, ClientMessage, ServerMessage } from "../shared/prot
 import { identifyInstrument } from "./scan.ts";
 import { abcFromImageOrPdf, abcFromMusicXml, midiToAbc } from "./sheet.ts";
 import { loadSheet, runTool, TOOLS, type Hub } from "./tools.ts";
+import { mountMcp } from "./mcpHttp.ts";
 import { interpret } from "./voice.ts";
 
 const PORT = Number(process.env.PORT ?? process.env.TREBLY_PORT ?? 8787);
@@ -81,6 +82,8 @@ wss.on("connection", (socket: Socket, req: IncomingMessage) => {
     }
   });
 });
+
+mountMcp(app, hubFor, sidOfRequest);
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, sessions: hubs.size, tools: Object.keys(TOOLS) });

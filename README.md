@@ -40,6 +40,8 @@ Each browser gets its own private session; the page on `localhost` uses the shar
 
 ## Connect VoiceOS
 
+Quickest: in VoiceOS open **Apps → Custom → Create** and paste `http://localhost:8787/mcp` (Trebly's MCP endpoint, served by the app itself) into "paste an MCP server URL".
+
 VoiceOS installs custom integrations from a folder with a manifest. Trebly's is in `voiceos-integration/` (regenerate with `npm run voiceos:build`).
 
 In the VoiceOS app open **Apps → Custom** (or Settings → Agent Mode → Integrations) and choose **Install from folder**, then select the `voiceos-integration` folder. Keep `npm run dev` running and Trebly open at http://localhost:5180, then speak to the VoiceOS Agent: "I want to play the violin", "show me a G chord", "find Drowsy Maggie and play it".

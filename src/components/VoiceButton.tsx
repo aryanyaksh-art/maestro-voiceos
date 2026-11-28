@@ -2,7 +2,6 @@ import { CircleHelp, Loader2, Mic, Send } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import type { ActivityEntry } from "../../shared/protocol.ts";
-import { SESSION } from "@/bridge.ts";
 import type { Voice } from "@/hooks/useVoice";
 import { cn } from "@/lib/utils";
 
@@ -71,7 +70,7 @@ export function VoiceButton({ voice, connected, activity, examples }: Props) {
         onClick={press}
         aria-pressed={listening}
         aria-label={listening ? "Stop listening" : "Talk to Trebly"}
-        className={cn("relative inline-flex min-h-12 items-center gap-3 rounded-full border px-6 text-sm font-semibold text-primary-foreground shadow-[0_6px_20px_rgba(140,69,39,0.25)] transition-colors duration-150", listening ? "border-brand-deep bg-brand-deep" : "border-brand bg-brand")}
+        className={cn("relative inline-flex min-h-12 items-center gap-3 rounded-full border px-6 text-sm font-semibold text-primary-foreground shadow-[0_6px_20px_rgba(94,110,78,0.25)] transition-colors duration-150", listening ? "border-brand-deep bg-brand-deep" : "border-brand bg-brand")}
       >
         {(listening || pulse) && <span className="absolute inset-0 animate-ping rounded-full bg-brand/45" aria-hidden />}
         {status === "thinking" ? <Loader2 className="relative size-5 animate-spin" aria-hidden /> : <Mic className="relative size-5" aria-hidden />}
@@ -105,9 +104,7 @@ export function VoiceButton({ voice, connected, activity, examples }: Props) {
 
         {tips && (
           <motion.div initial={{ opacity: 0, scale: 0.97, y: -6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.15 }} style={{ transformOrigin: "top right" }} className="absolute right-0 top-full z-40 mt-3 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-popover p-5 shadow-xl">
-            <p className="text-sm">{voice.supported ? "Tap Voice (or press V) and say what you want. Trebly answers out loud." : "This browser can't listen for speech. Type your command below instead."}</p>
-
-            <form onSubmit={submit} className="mt-3 flex items-center gap-2 rounded-full border border-border bg-card pl-4 pr-1 focus-within:border-brand">
+            <form onSubmit={submit} className="flex items-center gap-2 rounded-full border border-border bg-card pl-4 pr-1 focus-within:border-brand">
               <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type: show me a G chord" aria-label="Type a command" className="h-11 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
               <button type="submit" aria-label="Send" className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-primary-foreground">
                 <Send className="size-4" aria-hidden />
@@ -115,11 +112,11 @@ export function VoiceButton({ voice, connected, activity, examples }: Props) {
             </form>
 
             <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-              <input type="checkbox" checked={voice.speakOn} onChange={(e) => voice.setSpeak(e.target.checked)} className="size-4 accent-[#b5603b]" />
+              <input type="checkbox" checked={voice.speakOn} onChange={(e) => voice.setSpeak(e.target.checked)} className="size-4 accent-[#7b8d68]" />
               Speak answers out loud
             </label>
 
-            <h3 className="mb-2 mt-3 text-[11px] uppercase tracking-[0.3em] text-muted-foreground">Try saying</h3>
+            <h3 className="mb-2 mt-3 text-[11px] uppercase tracking-[0.3em] text-muted-foreground">Try</h3>
             <ul className="space-y-0.5">
               {examples.map((t) => (
                 <li key={t}>
@@ -130,19 +127,8 @@ export function VoiceButton({ voice, connected, activity, examples }: Props) {
               ))}
             </ul>
 
-            <h3 className="mb-2 mt-4 text-[11px] uppercase tracking-[0.3em] text-muted-foreground">Heard</h3>
-            <ul className="space-y-1">
-              {activity.length === 0 && <li className="text-sm text-muted-foreground">Nothing yet.</li>}
-              {activity.slice(0, 5).map((a, i) => (
-                <li key={`${activity.length - i}-${a.at}`} className="flex items-center gap-2 text-sm">
-                  <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold uppercase", a.source === "voice" ? "bg-brand text-primary-foreground" : "bg-secondary text-muted-foreground")}>{a.source === "voice" ? "Voice" : "App"}</span>
-                  <span className="truncate">{a.text}</span>
-                </li>
-              ))}
-            </ul>
-
-            <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
-              Have VoiceOS? It controls this same app too{SESSION === "local" ? "." : <> (session <code className="rounded bg-secondary px-1">{SESSION}</code>).</>}
+            <p className="mt-4 border-t border-border pt-3 text-[10px] leading-snug text-muted-foreground">
+              Sounds: FluidR3_GM (CC-BY 3.0), MusyngKite (CC-BY-SA 3.0) via smplr; Splendid Grand Piano; ukulele by Simone Piervergili (CC0). Chords: chords-db (MIT).
             </p>
           </motion.div>
         )}

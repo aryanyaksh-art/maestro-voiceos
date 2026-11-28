@@ -62,6 +62,7 @@ interface Props {
 export function SheetPanel({ sheet, cursor, tempo, onTempo, onPlay, notice, setNotice }: Props) {
   const [query, setQuery] = useState("");
   const [finding, setFinding] = useState(false);
+  const [uploadKey, setUploadKey] = useState(0);
 
   const find = async () => {
     if (!query.trim()) return;
@@ -94,7 +95,7 @@ export function SheetPanel({ sheet, cursor, tempo, onTempo, onPlay, notice, setN
           <div className="grid min-h-64 place-items-center rounded-xl border border-dashed border-border text-center text-muted-foreground">
             <div className="space-y-1 px-6">
               <p className="font-display text-lg text-brand-light">No sheet music yet</p>
-              <p className="text-sm">Drop a file on the right, or ask VoiceOS: “find Drowsy Maggie”.</p>
+              <p className="text-sm">Drop a file, or say “find Drowsy Maggie”.</p>
             </div>
           </div>
         )}
@@ -127,14 +128,23 @@ export function SheetPanel({ sheet, cursor, tempo, onTempo, onPlay, notice, setN
         )}
 
         <FileUpload
+          key={uploadKey}
           multiple={false}
           maxFiles={1}
           maxFileSize={15 * 1024 * 1024}
           acceptedFileTypes={[".abc", ".txt", ".mid", ".midi", ".xml", ".musicxml", ".pdf", "image/*"]}
           onUpload={async (file, { onProgress }) => {
             onProgress(30);
-            await upload(file);
-            onProgress(100);
+            try {
+              await upload(file);
+              setNotice(undefined);
+              onProgress(100);
+            } catch (e) {
+              setNotice(e instanceof Error ? e.message : "Could not read that file.");
+            } finally {
+              // Reset the drop box so the next file can go straight in.
+              setTimeout(() => setUploadKey((k) => k + 1), 900);
+            }
           }}
         />
         <p className="text-xs text-muted-foreground">ABC, MIDI, MusicXML, PDF, or a photo of printed music.</p>
