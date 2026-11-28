@@ -31,6 +31,13 @@ npm run dev            # backend on :8787, web app on http://localhost:5180
 
 Open http://localhost:5180 and click once to turn on sound (browsers block audio until you interact).
 
+## Voice: two ways, same commands
+
+1. **Built in (any device, nothing to install).** Tap **Voice** (or press **V**), say what you want, and Trebly does it and answers out loud. Works in Chrome, Edge and Safari (desktop and phone). Everyday commands are understood instantly on the server (`server/intents.ts`); unusual phrasing goes to Gemini (`server/voice.ts`). You can also type a command in the Voice panel.
+2. **VoiceOS** (Mac/Windows app). It calls the same commands through the MCP integration below. No API key needed.
+
+Each browser gets its own private session; the page on `localhost` uses the shared `local` session so VoiceOS can find it. Set `TREBLY_SESSION` for the MCP server to control a specific session.
+
 ## Connect VoiceOS
 
 VoiceOS → **Settings → Integrations → Custom Integrations → Add**, name it **Trebly**, and set the launch command to:
@@ -77,3 +84,12 @@ See `docs/resources.md` for the researched libraries and sources.
 ## Credits
 
 Ukulele recordings: Simone Piervergili, CC0 ([NeoSoundFonts](https://github.com/NeoSoundFonts/SimonePiervergili-Ukulele)). Chord shapes: [chords-db](https://github.com/tombatossals/chords-db) (MIT). Sounds: Splendid Grand Piano, FluidR3_GM (CC-BY 3.0) and MusyngKite (CC-BY-SA 3.0) soundfonts via [smplr](https://github.com/danigb/smplr).
+
+## Deploy (so it works on phones)
+
+Phones only allow the microphone on https pages, so host it somewhere with a Node server and https:
+
+```bash
+npm install && npm run build
+GEMINI_API_KEY=... npm start     # serves the built app and the API on $PORT (default 8787)
+```

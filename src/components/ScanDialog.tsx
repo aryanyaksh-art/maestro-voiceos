@@ -1,6 +1,7 @@
 import { Camera, ImageUp, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "@/bridge.ts";
 import { cn } from "@/lib/utils";
 
 type Phase = "camera" | "thinking" | "result";
@@ -41,7 +42,7 @@ export function ScanDialog({ open, auto, onClose }: Props) {
       setPhase("thinking");
       stopCamera();
       try {
-        const res = await fetch("/api/scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ base64, mime: "image/jpeg" }) });
+        const res = await api("/api/scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ base64, mime: "image/jpeg" }) });
         setResult(await res.json());
       } catch {
         setResult({ ok: false, text: "I couldn't reach the app server." });

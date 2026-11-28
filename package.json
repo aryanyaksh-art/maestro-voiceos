@@ -10,6 +10,7 @@
     "dev:web": "vite",
     "mcp": "tsx mcp/server.ts",
     "build": "vite build",
+    "start": "tsx server/index.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

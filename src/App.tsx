@@ -18,6 +18,7 @@ import SpotlightCard from "@/components/SpotlightCard";
 import { AnimatedBackground } from "@/components/ui/animated-background";
 import { TextEffect } from "@/components/ui/text-effect";
 import { usePerformer } from "@/hooks/usePerformer";
+import { useVoice } from "@/hooks/useVoice";
 import { usePractice } from "@/hooks/usePractice";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +58,7 @@ export function App() {
   const [tempo, setTempo] = useState(100);
   const [plan, setPlan] = useState<PracticePlan>();
   const [scan, setScan] = useState({ open: false, auto: false });
+  const voice = useVoice();
   const practice = usePractice(audio.current, plan);
   const practicing = practice.status === "listening" || practice.status === "starting";
 
@@ -155,7 +157,7 @@ export function App() {
         <button onClick={() => setChosen(false)} aria-label="Trebly home">
           <Logo className="h-14 w-auto" />
         </button>
-        <VoiceButton connected={connected} activity={activity} examples={TRY_SAYING} />
+        <VoiceButton voice={voice} connected={connected} activity={activity} examples={TRY_SAYING} />
       </header>
       <div className="meander mx-auto max-w-6xl" aria-hidden />
 

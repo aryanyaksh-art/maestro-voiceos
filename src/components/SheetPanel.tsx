@@ -2,7 +2,7 @@ import abcjs from "abcjs";
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { SheetInfo } from "../../shared/protocol.ts";
-import { callTool } from "@/bridge.ts";
+import { api, callTool } from "@/bridge.ts";
 import CountUp from "@/components/CountUp";
 import AttractButton from "@/components/kokonutui/attract-button";
 import FileUpload from "@/components/kokonutui/file-upload";
@@ -20,7 +20,7 @@ async function upload(file: File) {
     for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     body.base64 = btoa(binary);
   }
-  const res = await fetch("/api/sheet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const res = await api("/api/sheet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const out = (await res.json()) as { ok: boolean; text: string };
   if (!out.ok) throw new Error(out.text);
 }
