@@ -138,7 +138,7 @@ export function App() {
     }
   };
 
-  const playNote = (note: string) => audio.current!.play(note, 0, 1.2);
+  const playNote = (note: string, velocity = 90) => audio.current!.play(note, 0, 1.6, velocity);
 
   const shown =
     practicing && practice.current.note
@@ -187,7 +187,7 @@ export function App() {
         ) : (
           <>
             <SpotlightCard theme="light" spotlightColor="rgba(123,141,104,0.14)" className="rounded-3xl border border-border bg-card p-6 shadow-[0_10px_40px_rgba(110,80,40,0.12)]">
-              <InstrumentStage inst={inst} highlight={highlight} onPlay={playNote} />
+              <InstrumentStage inst={inst} highlight={highlight} onPlay={playNote} engine={audio.current!} />
             </SpotlightCard>
 
             <p className="min-h-[1.5rem] text-center" aria-live="polite">

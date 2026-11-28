@@ -1,4 +1,5 @@
 import { GoogleGenAI, type FunctionDeclaration } from "@google/genai";
+import { askGateway, gatewayEnabled, planViaGateway } from "./gateway.ts";
 
 export type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: string } };
 
@@ -46,6 +47,13 @@ export async function askGemini(parts: GeminiPart[], timeoutMs = 60_000): Promis
       }
     }
   }
+  if (gatewayEnabled()) {
+    try {
+      return await askGateway(parts, timeoutMs);
+    } catch (e) {
+      lastError = e;
+    }
+  }
   throw new Error(`Gemini is unavailable right now (${String((lastError as Error)?.message ?? lastError).slice(0, 120)})`);
 }
 
@@ -72,6 +80,13 @@ export async function planToolCalls(userText: string, system: string, functionDe
       } catch (e) {
         lastError = e;
       }
+    }
+  }
+  if (gatewayEnabled()) {
+    try {
+      return await planViaGateway(userText, system, functionDeclarations);
+    } catch (e) {
+      lastError = e;
     }
   }
   throw new Error(`Gemini is unavailable right now (${String((lastError as Error)?.message ?? lastError).slice(0, 120)})`);

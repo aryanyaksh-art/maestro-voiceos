@@ -49,6 +49,11 @@ The older stdio launcher `mcp/start.mjs` (`node C:/Users/aryan/maestro-voiceos/m
 - Branding: **Trebly**, cream marble + terracotta/sage/umber, Greek-key borders, logo SVG in `Logo.tsx` (original `public/trebly-logo.jpg`). Design tokens in `src/styles.css` (`brand`, `olive`, `sage`, `ink`).
 - Built-in voice: Voice button (or key V), spoken answers, typed fallback in the help panel; everyday commands answered in <0.1 s locally.
 
+## Playing by touch (added 2026-11-28, needs a real phone test)
+- **Strings** (`src/components/Fretboard.tsx`): swipe across the strings to strum (each crossed string sounds, with a wobble animation); press a string, pull it and let go to pluck (stronger pull = louder). If a chord is on screen the strum plays that chord; otherwise the finger's x position picks the fret. Violin family uses the same code (no bowing yet).
+- **Winds** (`src/components/WindPlayer.tsx`, `src/windSynth.ts`, `src/hooks/useBreath.ts`): keys pick the note; blowing into the mic sets volume/brightness (RMS with auto-scaling; echo cancellation on, noise suppression off). Fallback: hold Space or the "Hold to blow" button. The sound is a Web Audio synth per wind shape, not samples, so it sounds synthetic. Heard-by-ear and real-mic behaviour untested; speaker feedback into the mic is possible without headphones.
+- **AI Gateway backup** (`server/gateway.ts`): used when all Gemini keys fail; set `AI_GATEWAY_API_KEY` in `.env`. The key is in `.env` but Vercel returns 403 until a card is added to the account.
+
 ## Not verified yet (do these first)
 1. **Real VoiceOS** connection (steps above). 2. **Practice mode with a real microphone and instrument** (Chrome allows localhost mic). Single notes only; chords not supported. 3. Live camera scan. 4. Sheet music from a photo/PDF (needs a real image). 5. Phones: need https hosting (mic requires a secure context); not deployed. 6. Sound quality by ear.
 

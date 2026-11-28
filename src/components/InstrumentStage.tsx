@@ -4,17 +4,20 @@ import { brassFingering, describeFingering } from "../../shared/brass.ts";
 import type { InstrumentDef } from "../../shared/instruments.ts";
 import type { Highlight } from "../../shared/protocol.ts";
 import { Fretboard } from "./Fretboard.tsx";
-import { CoiledBrass, Trombone, Trumpet, WindIllustration } from "./instruments/Illustrations.tsx";
+import { CoiledBrass, Trombone, Trumpet } from "./instruments/Illustrations.tsx";
 import { Keyboard } from "./Keyboard.tsx";
+import { WindPlayer } from "./WindPlayer.tsx";
+import type { AudioEngine } from "@/audio";
 
 interface Props {
   inst: InstrumentDef;
   highlight?: Highlight;
-  onPlay: (note: string) => void;
+  onPlay: (note: string, velocity?: number) => void;
+  engine: AudioEngine;
 }
 
 /** Draws the instrument itself, in the way each kind is actually played. */
-export function InstrumentStage({ inst, highlight, onPlay }: Props) {
+export function InstrumentStage({ inst, highlight, onPlay, engine }: Props) {
   const [manual, setManual] = useState<string>();
   useEffect(() => setManual(undefined), [highlight]);
 
@@ -31,8 +34,8 @@ export function InstrumentStage({ inst, highlight, onPlay }: Props) {
         <Fretboard inst={inst} highlight={highlight} onPlay={onPlay} />
         <Legend>
           {inst.fretless
-            ? "No frets on a violin-family neck: each mark is a semitone, and your finger finds the spot. Numbers are fingers: 1 index · 2 middle · 3 ring · 4 pinky. Tap the neck to play."
-            : "Numbers are fingers: 1 index · 2 middle · 3 ring · 4 pinky. ○ open string, × don't play. Tap the fretboard to play."}
+            ? "No frets on a violin-family neck: each mark is a semitone, and your finger finds the spot. Swipe across the strings, or pull one and let go."
+            : "Swipe across the strings to strum, or pull one and let go. Numbers are fingers."}
         </Legend>
       </>
     );
@@ -66,11 +69,8 @@ export function InstrumentStage({ inst, highlight, onPlay }: Props) {
   if (inst.view === "winds") {
     return (
       <>
-        <WindIllustration shape={inst.windShape ?? "flute"} />
-        <div className="mt-4">
-          <Keyboard baseOctave={inst.baseOctave} highlight={highlight} onPlay={play} variant="compact" />
-        </div>
-        <Legend>Tap a note to hear the {inst.name.toLowerCase()}. Fingering charts for woodwinds are coming soon.</Legend>
+        <WindPlayer inst={inst} engine={engine} highlight={highlight} onPlay={play} />
+        <Legend>Pick a note, then blow into your microphone: harder is louder. No mic? Hold Space or the button.</Legend>
       </>
     );
   }

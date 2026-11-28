@@ -145,9 +145,6 @@
 .fretboard .fretnum { fill: var(--muted-foreground); font-size: 13px; text-anchor: middle; }
 .fretboard .stringname { fill: var(--muted-foreground); font-size: 14px; font-weight: 700; }
 .fretboard .muted { fill: var(--destructive); font-size: 22px; font-weight: 700; text-anchor: middle; }
-.fretboard .cell { fill: transparent; cursor: pointer; }
-.fretboard .cell:hover { fill: rgba(255, 245, 220, 0.14); }
-.fretboard .cell.pressed { fill: rgba(255, 245, 220, 0.34); }
 .fretboard .dot, .fretboard .open-dot { pointer-events: none; transform-box: fill-box; transform-origin: center; }
 .fretboard .dot circle { fill: var(--brand-light); stroke: #fbf6ea; stroke-width: 2.5; filter: drop-shadow(0 2px 4px rgba(40, 20, 5, 0.5)); }
 .fretboard .dot text { fill: #2a1708; font-weight: 800; font-size: 17px; text-anchor: middle; }
