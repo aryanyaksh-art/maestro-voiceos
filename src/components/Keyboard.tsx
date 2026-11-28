@@ -11,9 +11,12 @@ interface Props {
   baseOctave: number;
   highlight?: Highlight;
   onPlay: (note: string) => void;
+  /** piano (default), a short strip for picking notes, or the bars of a xylophone-type instrument. */
+  variant?: "piano" | "compact" | "bars";
+  tone?: "wood" | "metal";
 }
 
-export function Keyboard({ baseOctave, highlight, onPlay }: Props) {
+export function Keyboard({ baseOctave, highlight, onPlay, variant = "piano", tone = "wood" }: Props) {
   const low = Note.midi(`C${baseOctave - 1}`)!;
   const high = Note.midi(`B${baseOctave + 1}`)!;
   const keyStart = Note.midi(`C${baseOctave}`)!;
@@ -66,9 +69,9 @@ export function Keyboard({ baseOctave, highlight, onPlay }: Props) {
   };
 
   return (
-    <div ref={root} className="keyboard" role="group" aria-label="Keyboard">
-      {whites.map((m) => (
-        <button key={m} className={keyClass(m, "key white")} onPointerDown={() => press(m)} aria-label={Note.fromMidiSharps(m)}>
+    <div ref={root} className={`keyboard ${variant}${variant === "bars" ? ` ${tone}` : ""}`} role="group" aria-label={variant === "bars" ? "Bars" : "Notes"}>
+      {whites.map((m, i) => (
+        <button key={m} className={keyClass(m, "key white")} style={variant === "bars" ? { height: `${100 - (i / Math.max(1, whites.length - 1)) * 38}%` } : undefined} onPointerDown={() => press(m)} aria-label={Note.fromMidiSharps(m)}>
           {badge(m)}
           {hint(m)}
           <span className="label">{m % 12 === 0 || fingers.has(m) ? Note.pitchClass(Note.fromMidiSharps(m)) : ""}</span>
@@ -79,7 +82,7 @@ export function Keyboard({ baseOctave, highlight, onPlay }: Props) {
           <button
             key={m + 1}
             className={keyClass(m + 1, "key black")}
-            style={{ left: `calc(${(i + 1) * whiteWidth}% - ${whiteWidth * 0.3}%)`, width: `${whiteWidth * 0.6}%` }}
+            style={{ left: `calc(${(i + 1) * whiteWidth}% - ${whiteWidth * 0.3}%)`, width: `${whiteWidth * 0.6}%`, ...(variant === "bars" ? { height: `${60 - (i / Math.max(1, whites.length - 1)) * 22}%` } : {}) }}
             onPointerDown={() => press(m + 1)}
             aria-label={Note.fromMidiSharps(m + 1)}
           >

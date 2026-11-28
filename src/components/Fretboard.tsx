@@ -47,7 +47,7 @@ export function Fretboard({ inst, highlight, onPlay }: Props) {
   };
 
   return (
-    <svg ref={svg} className="fretboard" viewBox={`0 0 ${W} ${H + 18}`} role="group" aria-label={`${inst.name} fretboard`}>
+    <svg ref={svg} className={`fretboard${inst.fretless ? " fretless" : ""}`} viewBox={`0 0 ${W} ${H + 18}`} role="group" aria-label={`${inst.name} fretboard`}>
       <rect x={NUT} y={TOP - 18} width={END - NUT} height={H - TOP * 2 + 36} rx={6} className="wood" />
       {INLAYS.map((f) => (
         <circle key={f} cx={cellX(f)} cy={H / 2} r={7} className="inlay" />

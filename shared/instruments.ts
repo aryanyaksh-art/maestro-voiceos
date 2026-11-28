@@ -16,6 +16,13 @@ export interface InstrumentDef {
   stringNames?: string[];
   frets?: number;
   family?: Family;
+  /** How the instrument is drawn on screen. Defaults to its layout. */
+  view?: "keyboard" | "fretboard" | "valves" | "slide" | "winds" | "bars";
+  /** Bowed strings have no frets: the board is drawn smooth, with semitone positions. */
+  fretless?: boolean;
+  windShape?: "flute" | "recorder" | "reed" | "sax";
+  /** Mallet instruments: the bars look like wood or metal. */
+  tone?: "wood" | "metal";
   /** True when this instrument has hand-written chord shapes. */
   featured?: boolean;
 }
@@ -57,6 +64,14 @@ const BASS: InstrumentDef = {
   frets: 12,
 };
 
+/** Violin family: four strings and a smooth fingerboard, tuned in fifths. */
+const BOWED: InstrumentDef[] = [
+  { id: "violin", name: "Violin", layout: "fretboard", sound: "violin", baseOctave: 4, tuning: ["E5", "A4", "D4", "G3"], stringNames: ["E", "A", "D", "G"], frets: 12, fretless: true },
+  { id: "viola", name: "Viola", layout: "fretboard", sound: "viola", baseOctave: 4, tuning: ["A4", "D4", "G3", "C3"], stringNames: ["A", "D", "G", "C"], frets: 12, fretless: true },
+  { id: "cello", name: "Cello", layout: "fretboard", sound: "cello", baseOctave: 3, tuning: ["A3", "D3", "G2", "C2"], stringNames: ["A", "D", "G", "C"], frets: 12, fretless: true },
+  { id: "contrabass", name: "Double bass", layout: "fretboard", sound: "contrabass", baseOctave: 2, tuning: ["G2", "D2", "A1", "E1"], stringNames: ["G", "D", "A", "E"], frets: 12, fretless: true },
+];
+
 const FRETTED: InstrumentDef[] = [
   {
     id: "mandolin",
@@ -92,10 +107,6 @@ const FRETTED: InstrumentDef[] = [
 
 /** Any other instrument: a keyboard that sounds like it. [General MIDI name, base octave, aliases...] */
 const GM_KEYBOARD: [string, number, ...string[]][] = [
-  ["violin", 4, "fiddle"],
-  ["viola", 4],
-  ["cello", 3, "violoncello"],
-  ["contrabass", 2, "double bass", "upright bass", "string bass", "bass viol"],
   ["english_horn", 4, "english horn", "cor anglais"],
   ["soprano_sax", 4, "soprano saxophone"],
   ["baritone_sax", 2, "baritone saxophone", "bari sax"],
@@ -172,7 +183,7 @@ function titleCase(s: string) {
 
 const BY_ALIAS = new Map<string, InstrumentDef>();
 
-for (const def of [...FEATURED, BASS, ...FRETTED]) {
+for (const def of [...FEATURED, BASS, ...FRETTED, ...BOWED]) {
   BY_ALIAS.set(def.id, def);
   BY_ALIAS.set(def.name.toLowerCase(), def);
 }
@@ -180,6 +191,9 @@ BY_ALIAS.set("uke", FEATURED[2]);
 BY_ALIAS.set("acoustic guitar", FEATURED[1]);
 BY_ALIAS.set("grand piano", FEATURED[0]);
 BY_ALIAS.set("bass", BASS);
+for (const [alias, id] of [["fiddle", "violin"], ["violoncello", "cello"], ["double bass", "contrabass"], ["upright bass", "contrabass"], ["string bass", "contrabass"], ["bass viol", "contrabass"]]) {
+  BY_ALIAS.set(alias, BOWED.find((d) => d.id === id)!);
+}
 BY_ALIAS.set("baritone uke", FRETTED[1]);
 BY_ALIAS.set("baritone", FRETTED[1]);
 BY_ALIAS.set("banjo", FRETTED[2]);
@@ -223,6 +237,21 @@ const FAMILIES: Record<Family, string[]> = {
 };
 
 const uniqueDefs = [...new Set(BY_ALIAS.values())];
+
+/** How each non-keyboard, non-fretboard instrument is drawn. */
+const LOOKS: Record<string, Partial<InstrumentDef>> = {
+  trumpet: { view: "valves" }, cornet: { view: "valves" }, french_horn: { view: "valves" }, tuba: { view: "valves" }, trombone: { view: "slide" },
+  flute: { view: "winds", windShape: "flute" }, piccolo: { view: "winds", windShape: "flute" }, pan_flute: { view: "winds", windShape: "flute" }, shakuhachi: { view: "winds", windShape: "flute" },
+  recorder: { view: "winds", windShape: "recorder" }, ocarina: { view: "winds", windShape: "recorder" },
+  clarinet: { view: "winds", windShape: "reed" }, bass_clarinet: { view: "winds", windShape: "reed" }, oboe: { view: "winds", windShape: "reed" }, english_horn: { view: "winds", windShape: "reed" }, bassoon: { view: "winds", windShape: "reed" }, contrabassoon: { view: "winds", windShape: "reed" },
+  soprano_sax: { view: "winds", windShape: "sax" }, alto_sax: { view: "winds", windShape: "sax" }, tenor_sax: { view: "winds", windShape: "sax" }, baritone_sax: { view: "winds", windShape: "sax" },
+  glockenspiel: { view: "bars", tone: "metal" }, vibraphone: { view: "bars", tone: "metal" }, celesta: { view: "bars", tone: "metal" }, tubular_bells: { view: "bars", tone: "metal" },
+  xylophone: { view: "bars", tone: "wood" }, marimba: { view: "bars", tone: "wood" },
+};
+for (const d of uniqueDefs) {
+  Object.assign(d, LOOKS[d.id] ?? {});
+  d.view ??= d.layout;
+}
 for (const [family, ids] of Object.entries(FAMILIES) as [Family, string[]][]) {
   for (const id of ids) {
     const def = uniqueDefs.find((d) => d.id === id);

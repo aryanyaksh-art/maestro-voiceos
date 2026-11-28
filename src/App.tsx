@@ -5,9 +5,8 @@ import { getInstrument } from "../shared/instruments.ts";
 import type { ActivityEntry, PracticePlan, SheetInfo } from "../shared/protocol.ts";
 import { AudioEngine } from "./audio.ts";
 import { callTool, useBridge, type BridgeEvent } from "./bridge.ts";
-import { Fretboard } from "./components/Fretboard.tsx";
 import { InstrumentPicker } from "./components/InstrumentPicker.tsx";
-import { Keyboard } from "./components/Keyboard.tsx";
+import { InstrumentStage } from "./components/InstrumentStage.tsx";
 import { Logo } from "./components/Logo.tsx";
 import { PlayerBar } from "./components/PlayerBar.tsx";
 import { PracticePanel } from "./components/PracticePanel.tsx";
@@ -16,7 +15,6 @@ import { SheetPanel } from "./components/SheetPanel.tsx";
 import { VoiceButton } from "./components/VoiceButton.tsx";
 import SpotlightCard from "@/components/SpotlightCard";
 import { AnimatedBackground } from "@/components/ui/animated-background";
-import { TextEffect } from "@/components/ui/text-effect";
 import { usePerformer } from "@/hooks/usePerformer";
 import { useVoice } from "@/hooks/useVoice";
 import { usePractice } from "@/hooks/usePractice";
@@ -50,7 +48,7 @@ export function App() {
   const [chosen, setChosen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [unlocked, setUnlocked] = useState(false);
-  const [card, setCard] = useState({ title: "Ready", caption: "Try a chord below, or ask VoiceOS." });
+  const [card, setCard] = useState({ title: "Ready", caption: "Try a chord below, or tap Voice and ask." });
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [notice, setNotice] = useState<string>();
   const [mode, setMode] = useState("play");
@@ -87,7 +85,10 @@ export function App() {
       setActivity([]);
     } else if (msg.type === "instrument") {
       setInstrumentId(msg.id);
-      if (!isInitialSync()) setChosen(true);
+      if (!isInitialSync()) {
+        setChosen(true);
+        setCard({ title: "Ready", caption: "Try a chord below, or tap Voice and ask." });
+      }
     } else if (msg.type === "sheet") {
       setSheet(msg.sheet);
       setNotice(undefined);
@@ -119,7 +120,7 @@ export function App() {
     if (ok) {
       setChosen(true);
       setMode("play");
-      setCard({ title: "Ready", caption: "Try a chord below, or ask VoiceOS." });
+      setCard({ title: "Ready", caption: "Try a chord below, or tap Voice and ask." });
     }
   };
 
@@ -153,10 +154,29 @@ export function App() {
         </button>
       )}
 
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
+      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-6 py-5">
         <button onClick={() => setChosen(false)} aria-label="Trebly home">
           <Logo className="h-14 w-auto" />
         </button>
+
+        {chosen && (
+          <nav aria-label="Instrument and mode" className="order-3 flex w-full flex-wrap items-center justify-center gap-2 md:order-none md:w-auto">
+            <button onClick={() => setChosen(false)} aria-label={`Change instrument (now ${inst.name})`} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border bg-card/70 pl-3 pr-4 text-sm transition-colors hover:border-brand">
+              <ChevronLeft className="size-4" aria-hidden />
+              <span className={cn(loading && "animate-pulse text-brand")}>{loading ? `Loading ${inst.name}…` : inst.name}</span>
+            </button>
+            <div className="flex items-center rounded-full border border-border bg-card/70 p-1">
+              <AnimatedBackground defaultValue={mode} onValueChange={(id) => id && setMode(id)} className="rounded-full bg-brand" transition={{ type: "spring", bounce: 0.15, duration: 0.3 }}>
+                {MODES.map((m) => (
+                  <button key={m.id} data-id={m.id} className={cn("min-h-10 items-center px-5 text-sm font-semibold transition-colors", mode === m.id ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                    {m.label}
+                  </button>
+                ))}
+              </AnimatedBackground>
+            </div>
+          </nav>
+        )}
+
         <VoiceButton voice={voice} connected={connected} activity={activity} examples={TRY_SAYING} />
       </header>
       <div className="meander mx-auto max-w-6xl" aria-hidden />
@@ -166,42 +186,14 @@ export function App() {
           <InstrumentPicker onPick={pick} onScan={() => setScan({ open: true, auto: false })} notice={notice} />
         ) : (
           <>
-            <div className="flex items-center justify-between">
-              <button onClick={() => setChosen(false)} className="inline-flex min-h-11 items-center gap-1 rounded-full pr-4 text-sm text-muted-foreground transition-colors hover:text-brand-light">
-                <ChevronLeft className="size-4" aria-hidden /> Change instrument
-              </button>
-              <span className={cn("text-sm", loading ? "animate-pulse text-brand" : "text-muted-foreground")}>{loading ? `Loading ${inst.name}…` : inst.name}</span>
-            </div>
-
-            <section className="flex min-h-[200px] flex-col items-center text-center">
-              <TextEffect key={shown.title} per="word" preset="fade-in-blur" as="h1" speedSegment={0.6} className="max-w-4xl text-balance font-display text-5xl leading-[1.05] tracking-wide md:text-7xl" segmentWrapperClassName="brand-text mx-[0.12em] inline-block">
-                {shown.title}
-              </TextEffect>
-              <p className="mt-5 min-h-[3.5rem] max-w-2xl text-base leading-relaxed text-foreground/80">{shown.caption}</p>
-            </section>
-
             <SpotlightCard theme="light" spotlightColor="rgba(181,96,59,0.14)" className="rounded-3xl border border-border bg-card p-6 shadow-[0_10px_40px_rgba(110,80,40,0.12)]">
-              {inst.layout === "fretboard" ? <Fretboard inst={inst} highlight={highlight} onPlay={playNote} /> : <Keyboard baseOctave={inst.baseOctave} highlight={highlight} onPlay={playNote} />}
-              <p className="mt-4 text-center text-xs text-muted-foreground">
-                {inst.layout === "fretboard"
-                  ? "Numbers are fingers: 1 index · 2 middle · 3 ring · 4 pinky. ○ open string, × don't play. Tap the fretboard to play."
-                  : inst.id === "piano"
-                    ? "Numbers are fingers: 1 thumb · 2 index · 3 middle · 4 ring · 5 pinky. Click keys or type A W S E D…"
-                    : "Click keys or type A W S E D…"}
-              </p>
+              <InstrumentStage inst={inst} highlight={highlight} onPlay={playNote} />
             </SpotlightCard>
 
-            <div className="flex justify-center">
-              <div className="flex items-center rounded-full border border-border bg-card/60 p-1 backdrop-blur">
-                <AnimatedBackground defaultValue={mode} onValueChange={(id) => id && setMode(id)} className="rounded-full bg-brand" transition={{ type: "spring", bounce: 0.15, duration: 0.3 }}>
-                  {MODES.map((m) => (
-                    <button key={m.id} data-id={m.id} className={cn("min-h-11 items-center px-6 text-sm font-semibold transition-colors", mode === m.id ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
-                      {m.label}
-                    </button>
-                  ))}
-                </AnimatedBackground>
-              </div>
-            </div>
+            <p className="min-h-[3.5rem] text-center" aria-live="polite">
+              <span className="block font-display text-sm uppercase tracking-[0.25em] text-brand">{shown.title}</span>
+              <span className="mx-auto mt-1 block max-w-2xl text-sm leading-relaxed text-foreground/80">{shown.caption}</span>
+            </p>
 
             <section className="min-h-[200px]">
               {mode === "play" && (

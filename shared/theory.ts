@@ -1,5 +1,6 @@
 import { Chord, Note, Scale } from "tonal";
 import type { InstrumentDef } from "./instruments.ts";
+import { brassFingering, describeFingering } from "./brass.ts";
 import { chordbookShape } from "./chordbook.ts";
 import { fretNote, stringMidi } from "./fretboard.ts";
 import type { Highlight } from "./protocol.ts";
@@ -259,10 +260,15 @@ export function noteHighlight(inst: InstrumentDef, note: string, finger?: number
 }
 
 export function describeNote(inst: InstrumentDef, note: string) {
+  if (inst.view === "valves" || inst.view === "slide") {
+    const f = brassFingering(inst, Note.midi(note) ?? 0);
+    return f ? `${Note.pitchClass(note)} (${describeFingering(f)})` : Note.pitchClass(note);
+  }
   if (inst.layout === "keyboard") return Note.pitchClass(note);
   const pos = positionFor(inst, note);
   if (!pos) return `${Note.pitchClass(note)} (out of range)`;
-  const where = pos.fret === 0 ? `open ${inst.stringNames![pos.string]} string` : `${ordinal(pos.fret)} fret on the ${inst.stringNames![pos.string]} string`;
+  const up = inst.fretless ? `${pos.fret} semitone${pos.fret > 1 ? "s" : ""} up the` : `${ordinal(pos.fret)} fret on the`;
+  const where = pos.fret === 0 ? `open ${inst.stringNames![pos.string]} string` : `${up} ${inst.stringNames![pos.string]} string`;
   return `${Note.pitchClass(note)} (${where})`;
 }
 
