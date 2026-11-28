@@ -68,10 +68,16 @@ export const TOOLS: Record<string, Tool> = {
     hub.broadcast({ type: "instrument", id: def.id });
     const how =
       def.layout === "fretboard"
-        ? `It's shown as a fretboard, strings top to bottom: ${def.stringNames!.join(", ")}.`
-        : def.featured
-          ? "It's shown as a keyboard."
-          : `It's shown as a keyboard that sounds like a ${def.name.toLowerCase()}.`;
+        ? `It's shown with its strings, top to bottom: ${def.stringNames!.join(", ")}.`
+        : def.view === "valves"
+          ? "It's drawn with its valves, and I'll show which to press for each note."
+          : def.view === "slide"
+            ? "It's drawn with its slide, and I'll show which position to use for each note."
+            : def.view === "bars"
+              ? "It's shown as its bars."
+              : def.view === "winds"
+                ? `It's drawn as a ${def.name.toLowerCase()}, with a row of notes to play.`
+                : "It's shown as a keyboard.";
     return `Loaded ${def.name}. ${how} Ask for any chord, scale or notes.`;
   },
 
