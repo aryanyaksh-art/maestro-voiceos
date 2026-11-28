@@ -77,6 +77,7 @@ export class AudioEngine {
   private player?: Player;
   private ready: Promise<void> = Promise.resolve();
   private loadedSound = "";
+  private lastStart = new Map<string, number>();
 
   get unlocked() {
     return this.ctx.state === "running";
@@ -97,7 +98,12 @@ export class AudioEngine {
 
   /** Schedule a note `delay` seconds from now. */
   play(note: string, delay = 0, duration = 1.5, velocity = 90) {
-    this.player?.start({ note, time: this.ctx.currentTime + delay, duration, velocity });
+    const time = this.ctx.currentTime + delay;
+    // The same note asked for twice at the same moment (a doubled event) sounds like a double note: play it once.
+    const last = this.lastStart.get(note);
+    if (last !== undefined && Math.abs(time - last) < 0.03) return;
+    this.lastStart.set(note, time);
+    this.player?.start({ note, time, duration, velocity });
   }
 
   async whenReady() {

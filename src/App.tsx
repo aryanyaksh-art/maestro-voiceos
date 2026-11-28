@@ -59,23 +59,22 @@ export function App() {
 
   // Browsers only allow sound after a first touch, so turn it on silently at the first tap or key.
   useEffect(() => {
+    // iPhones only count a finished tap (touchend / click) as permission to play sound, so listen for all of them.
+    const events = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
     const unlock = () => {
-      void audio.current!.unlock();
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
+      void audio.current!.unlock().then(() => {
+        if (audio.current!.unlocked) events.forEach((ev) => window.removeEventListener(ev, unlock));
+      });
     };
-    window.addEventListener("pointerdown", unlock);
-    window.addEventListener("keydown", unlock);
-    return () => {
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
-    };
+    events.forEach((ev) => window.addEventListener(ev, unlock));
+    return () => events.forEach((ev) => window.removeEventListener(ev, unlock));
   }, []);
   const practice = usePractice(audio.current, plan);
   const practicing = practice.status === "listening" || practice.status === "starting";
 
   const inst = getInstrument(instrumentId);
   const connectedAt = useRef(0);
+  const lastRun = useRef<number>(undefined);
   /** The server describes its current state right after connecting; that isn't the user choosing something. */
   const isInitialSync = () => performance.now() - connectedAt.current < 600;
 
@@ -118,6 +117,8 @@ export function App() {
       setChosen(true);
     } else if (msg.type === "practiceStop") practice.stop();
     else if (msg.type === "perform") {
+      if (msg.performance.id !== undefined && msg.performance.id === lastRun.current) return;
+      lastRun.current = msg.performance.id;
       setChosen(true);
       setCard({ title: msg.performance.title, caption: msg.performance.caption });
       if (msg.performance.sheetId !== undefined) setMode("sheet");

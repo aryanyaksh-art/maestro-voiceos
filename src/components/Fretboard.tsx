@@ -1,5 +1,5 @@
 import { animate, stagger } from "animejs";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { InstrumentDef } from "../../shared/instruments.ts";
 import type { Highlight } from "../../shared/protocol.ts";
 import { fretNote } from "../../shared/fretboard.ts";
@@ -28,6 +28,20 @@ export function Fretboard({ inst, highlight, onPlay }: Props) {
   const y = (s: number) => TOP + s * SPACING;
   const svg = useRef<SVGSVGElement>(null);
 
+  // On a phone held upright the neck stands vertically, so the strings are wide enough to hit with a thumb.
+  const [portrait, setPortrait] = useState(() => matchMedia("(max-width: 700px) and (orientation: portrait)").matches);
+  useEffect(() => {
+    const mq = matchMedia("(max-width: 700px) and (orientation: portrait)");
+    const on = () => setPortrait(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  const Hh = H + 18;
+  const vis = portrait ? Math.min(frets, 7) : frets;
+  const endX = portrait ? fretX(vis) + 16 : END;
+  const spanX = portrait ? endX + 8 : W;
+  const tr = (x: number, yy: number) => (portrait ? `rotate(-90 ${x} ${yy})` : undefined);
+
   // Fingers pop onto the strings one after another, low string first.
   useEffect(() => {
     const dots = svg.current?.querySelectorAll(".dot, .open-dot");
@@ -53,7 +67,7 @@ export function Fretboard({ inst, highlight, onPlay }: Props) {
     let d = `M${x0} ${ys}`;
     for (let i = 1; i <= 28; i++) {
       const u = i / 28;
-      d += ` L${(x0 + (END - x0) * u).toFixed(1)} ${(ys + bend * Math.sin(Math.PI * u)).toFixed(2)}`;
+      d += ` L${(x0 + (endX - x0) * u).toFixed(1)} ${(ys + bend * Math.sin(Math.PI * u)).toFixed(2)}`;
     }
     return d;
   };
@@ -83,8 +97,8 @@ export function Fretboard({ inst, highlight, onPlay }: Props) {
 
   const fretAt = (x: number) => {
     if (x < NUT) return 0;
-    for (let f = 1; f <= frets; f++) if (x < fretX(f)) return f;
-    return frets;
+    for (let f = 1; f <= vis; f++) if (x < fretX(f)) return f;
+    return vis;
   };
 
   /** Sounds one string, using the chord on screen if there is one, else the fret under the finger. */
@@ -104,7 +118,11 @@ export function Fretboard({ inst, highlight, onPlay }: Props) {
 
   const toSvg = (e: React.PointerEvent) => {
     const r = svg.current!.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * (H + 18) };
+    if (portrait) {
+      // The board is turned a quarter: screen right-to-left is string order, top-to-bottom is along the neck.
+      return { x: ((e.clientY - r.top) / r.height) * spanX, y: Hh - ((e.clientX - r.left) / r.width) * Hh };
+    }
+    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * Hh };
   };
   const nearest = (py: number) => {
     let best = 0;
@@ -171,18 +189,19 @@ export function Fretboard({ inst, highlight, onPlay }: Props) {
   };
 
   return (
-    <svg ref={svg} className={`fretboard${inst.fretless ? " fretless" : ""}`} viewBox={`0 0 ${W} ${H + 18}`} role="group" aria-label={`${inst.name} fretboard`} style={{ touchAction: "none" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <rect x={NUT} y={TOP - 18} width={END - NUT} height={H - TOP * 2 + 36} rx={6} className="wood" />
-      {INLAYS.map((f) => (
+    <svg ref={svg} className={`fretboard${inst.fretless ? " fretless" : ""}`} viewBox={portrait ? `0 0 ${Hh} ${spanX}` : `0 0 ${W} ${Hh}`} role="group" aria-label={`${inst.name} fretboard`} style={portrait ? { touchAction: "none", width: "min(100%, 270px)", margin: "0 auto", display: "block" } : { touchAction: "none" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <g transform={portrait ? `translate(${Hh} 0) rotate(90)` : undefined}>
+      <rect x={NUT} y={TOP - 18} width={endX - NUT} height={H - TOP * 2 + 36} rx={6} className="wood" />
+      {INLAYS.filter((f) => f <= vis).map((f) => (
         <circle key={f} cx={cellX(f)} cy={H / 2} r={7} className="inlay" />
       ))}
-      <circle cx={cellX(12)} cy={H / 2 - SPACING * 0.75} r={7} className="inlay" />
-      <circle cx={cellX(12)} cy={H / 2 + SPACING * 0.75} r={7} className="inlay" />
+      {vis >= 12 && <circle cx={cellX(12)} cy={H / 2 - SPACING * 0.75} r={7} className="inlay" />}
+      {vis >= 12 && <circle cx={cellX(12)} cy={H / 2 + SPACING * 0.75} r={7} className="inlay" />}
 
-      {Array.from({ length: frets }, (_, i) => i + 1).map((f) => (
+      {Array.from({ length: vis }, (_, i) => i + 1).map((f) => (
         <g key={f}>
           <line x1={fretX(f)} x2={fretX(f)} y1={TOP - 18} y2={H - TOP + 18} className="fret" />
-          <text x={cellX(f)} y={H + 12} className="fretnum">{f}</text>
+          <text x={cellX(f)} y={H + 12} className="fretnum" transform={tr(cellX(f), H + 12)}>{f}</text>
         </g>
       ))}
       <line x1={NUT} x2={NUT} y1={TOP - 18} y2={H - TOP + 18} className="nut" />
@@ -190,21 +209,22 @@ export function Fretboard({ inst, highlight, onPlay }: Props) {
       {strings.map((open, s) => (
         <g key={open + s}>
           <path ref={(el) => void (paths.current[s] = el)} d={shape(s, 0)} fill="none" className="string" strokeWidth={1.2 + (s / (strings.length - 1 || 1)) * 2.4} strokeLinejoin="round" />
-          <text x={14} y={y(s) + 5} className="stringname">{inst.stringNames![s]}</text>
-          {muted.includes(s) && <text x={NUT - 26} y={y(s) + 7} className="muted">×</text>}
+          <text x={14} y={y(s) + 5} className="stringname" transform={tr(14, y(s) + 5)}>{portrait ? inst.stringNames![s].replace(/^(low|high) /, "") : inst.stringNames![s]}</text>
+          {muted.includes(s) && <text x={NUT - 26} y={y(s) + 7} className="muted" transform={tr(NUT - 26, y(s) + 7)}>×</text>}
         </g>
       ))}
 
-      {lit.map((p) =>
+      {lit.filter((p) => p.fret <= vis).map((p) =>
         p.fret === 0 ? (
           <circle key={`${p.string}:0`} cx={cellX(0)} cy={y(p.string)} r={11} className="open-dot" />
         ) : (
           <g key={`${p.string}:${p.fret}`} className="dot">
             <circle cx={cellX(p.fret)} cy={y(p.string)} r={15} />
-            {p.finger ? <text x={cellX(p.fret)} y={y(p.string) + 6}>{p.finger}</text> : null}
+            {p.finger ? <text x={cellX(p.fret)} y={y(p.string) + 6} transform={tr(cellX(p.fret), y(p.string) + 6)}>{p.finger}</text> : null}
           </g>
         ),
       )}
+      </g>
     </svg>
   );
 }
