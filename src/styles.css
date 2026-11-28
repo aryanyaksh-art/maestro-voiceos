@@ -199,7 +199,7 @@
 .fretboard .cell { fill: transparent; cursor: pointer; }
 .fretboard .cell:hover { fill: rgba(212, 175, 106, 0.12); }
 .fretboard .cell.pressed { fill: rgba(212, 175, 106, 0.35); }
-.fretboard .dot { pointer-events: none; }
+.fretboard .dot, .fretboard .open-dot { pointer-events: none; transform-box: fill-box; transform-origin: center; }
 .fretboard .dot circle { fill: var(--gold); stroke: #1a1208; stroke-width: 2; filter: drop-shadow(0 0 8px rgba(212, 175, 106, 0.7)); }
 .fretboard .dot text { fill: #1a1208; font-weight: 800; font-size: 17px; text-anchor: middle; }
 .fretboard .open-dot { fill: none; stroke: var(--gold); stroke-width: 3; pointer-events: none; }
@@ -215,7 +215,8 @@
 .sheet svg { width: 100%; height: auto; }
 .sheet .abcjs-note, .sheet .abcjs-rest, .sheet .abcjs-staff, .sheet .abcjs-staff-extra, .sheet .abcjs-bar, .sheet .abcjs-title, .sheet .abcjs-meta-top, .sheet path { fill: #d9cfc1; stroke: #d9cfc1; }
 .sheet .abcjs-note.abcjs-playing, .sheet .abcjs-notehead.abcjs-playing, .sheet .playing { fill: var(--gold); stroke: var(--gold); }
-.sheet .abcjs-title { stroke: none; fill: var(--gold-light); font-family: "Cinzel", serif; }
+.sheet .abcjs-title { display: none; }
+.sheet text { stroke: none; fill: var(--muted-foreground); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

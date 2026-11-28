@@ -1,79 +1,81 @@
-import { useEffect, useRef, useState } from "react";
-import { ALL_INSTRUMENT_NAMES, FEATURED, getInstrument } from "../shared/instruments.ts";
-import type { ActivityEntry, Highlight, Performance } from "../shared/protocol.ts";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ALL_INSTRUMENT_NAMES, FEATURED, getInstrument, resolveInstrument } from "../shared/instruments.ts";
+import type { ActivityEntry, SheetInfo } from "../shared/protocol.ts";
 import { AudioEngine } from "./audio.ts";
 import { callTool, useBridge, type BridgeEvent } from "./bridge.ts";
 import { Fretboard } from "./components/Fretboard.tsx";
 import { Keyboard } from "./components/Keyboard.tsx";
+import { PlayerBar } from "./components/PlayerBar.tsx";
+import { SheetPanel } from "./components/SheetPanel.tsx";
+import LightRays from "@/components/LightRays";
+import SpotlightCard from "@/components/SpotlightCard";
+import { AnimatedBackground } from "@/components/ui/animated-background";
+import { TextEffect } from "@/components/ui/text-effect";
+import { usePerformer } from "@/hooks/usePerformer";
+import { cn } from "@/lib/utils";
 
 const QUICK_CHORDS = ["C", "G", "Am", "F", "D", "Em"];
+const TABS = [
+  { id: "chords", label: "Chords" },
+  { id: "sheet", label: "Sheet music" },
+  { id: "voice", label: "Voice" },
+];
 const TRY_SAYING = [
   "“I want to play the ukulele”",
   "“How do I play a G chord?”",
   "“Teach me the C major scale, slowly”",
-  "“Play C, E, G together”",
-  "“Switch to a violin”",
+  "“Find Drowsy Maggie and play it”",
+  "“Explain bar 3 to me”",
+  "“Switch to a sitar”",
 ];
+
+const chip =
+  "inline-flex min-h-11 items-center rounded-full border border-border bg-card/70 px-5 text-sm transition-colors duration-150 hover:border-gold";
 
 export function App() {
   const audio = useRef<AudioEngine>(null);
   audio.current ??= new AudioEngine();
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const performer = usePerformer(audio.current);
 
   const [instrumentId, setInstrumentId] = useState("piano");
   const [loading, setLoading] = useState(true);
   const [unlocked, setUnlocked] = useState(false);
-  const [highlight, setHighlight] = useState<Highlight>();
-  const [card, setCard] = useState({ title: "Say hi to Maestro", caption: "Pick an instrument, or ask VoiceOS to show you a chord." });
-  const [last, setLast] = useState<Performance>();
+  const [card, setCard] = useState({ title: "Maestro", caption: "Pick an instrument, then ask VoiceOS to show you a chord or play a song." });
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [other, setOther] = useState("");
   const [notice, setNotice] = useState<string>();
+  const [tab, setTab] = useState("chords");
+  const [sheet, setSheet] = useState<SheetInfo>();
+  const [tempo, setTempo] = useState(100);
 
   const inst = getInstrument(instrumentId);
+  const chips = useMemo(() => (FEATURED.some((d) => d.id === inst.id) ? FEATURED : [...FEATURED, inst]), [inst]);
 
   useEffect(() => {
     setLoading(true);
-    setHighlight(undefined);
+    performer.setHighlight(undefined);
     audio.current!.load(inst).then(() => setLoading(false));
   }, [inst.id]);
 
-  const clearTimers = () => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-  };
-
-  const run = async (p: Performance) => {
-    clearTimers();
-    setLast(p);
-    setCard({ title: p.title, caption: p.caption });
-    const engine = audio.current!;
-    engine.stopAll();
-    await engine.whenReady();
-    for (const step of p.steps) {
-      step.notes.forEach((n, i) => engine.play(n, 0.05 + step.at + i * (step.strum ?? 0), step.duration));
-      timers.current.push(setTimeout(() => setHighlight(step.highlight), step.at * 1000));
-    }
-    const end = Math.max(...p.steps.map((s) => s.at + s.duration));
-    if (p.restHighlight) timers.current.push(setTimeout(() => setHighlight(p.restHighlight), end * 1000));
-  };
+  useEffect(() => {
+    if (sheet) setTempo(sheet.qpm);
+  }, [sheet?.id]);
 
   const onMessage = (msg: BridgeEvent) => {
     if (msg.type === "reset") setActivity([]);
     else if (msg.type === "instrument") setInstrumentId(msg.id);
-    else if (msg.type === "perform") run(msg.performance);
-    else if (msg.type === "stop") {
-      clearTimers();
-      audio.current!.stopAll();
-    } else if (msg.type === "activity") setActivity((a) => [msg.entry, ...a].slice(0, 30));
+    else if (msg.type === "sheet") {
+      setSheet(msg.sheet);
+      setTab("sheet");
+      setNotice(undefined);
+    } else if (msg.type === "perform") {
+      setCard({ title: msg.performance.title, caption: msg.performance.caption });
+      if (msg.performance.sheetId !== undefined) setTab("sheet");
+      performer.run(msg.performance);
+    } else if (msg.type === "stop") performer.stop();
+    else if (msg.type === "activity") setActivity((a) => [msg.entry, ...a].slice(0, 30));
   };
-
   const connected = useBridge(onMessage);
-
-  const unlock = async () => {
-    await audio.current!.unlock();
-    setUnlocked(true);
-  };
 
   const pick = async (name: string) => {
     const r = await callTool("pick_instrument", { instrument: name });
@@ -83,105 +85,169 @@ export function App() {
   const playNote = (note: string) => audio.current!.play(note, 0, 1.2);
 
   return (
-    <div className="app">
+    <div className="relative min-h-screen overflow-x-clip pb-44">
+      <div className="fixed inset-0 -z-10 bg-background" aria-hidden>
+        <LightRays raysOrigin="top-center" raysColor="#d4af6a" rayLength={1.5} lightSpread={0.8} intensity={0.8} raysSpeed={0.5} followMouse mouseInfluence={0.06} />
+        <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0,transparent_calc(12.5%-1px),rgba(255,255,255,0.035)_calc(12.5%-1px),rgba(255,255,255,0.035)_12.5%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-background to-transparent" />
+      </div>
+
       {!unlocked && (
-        <button className="unlock" onClick={unlock}>
-          <span className="unlock-title">Maestro</span>
-          <span className="unlock-sub">Tap anywhere to turn on sound</span>
+        <button
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-background/95"
+          onClick={async () => {
+            await audio.current!.unlock();
+            setUnlocked(true);
+          }}
+        >
+          <span className="gold-text font-display text-6xl tracking-[0.3em] md:text-7xl">MAESTRO</span>
+          <span className="text-xs uppercase tracking-[0.4em] text-muted-foreground">Tap anywhere to turn on sound</span>
         </button>
       )}
 
-      <header className="top">
-        <h1>Maestro</h1>
-        <div className="pills">
-          <span className={`pill ${connected ? "ok" : "bad"}`}>{connected ? "Voice bridge connected" : "Voice bridge offline"}</span>
-          <span className={`pill ${loading ? "wait" : "ok"}`}>{loading ? `Loading ${inst.name}…` : `${inst.name} ready`}</span>
+      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-6">
+        <span className="font-display text-sm tracking-[0.45em] text-gold-light">MAESTRO</span>
+        <nav aria-label="Sections">
+          <div className="flex items-center rounded-full border border-border bg-card/60 p-1 backdrop-blur">
+            <AnimatedBackground defaultValue={tab} onValueChange={(id) => id && setTab(id)} className="rounded-full bg-gold/20" transition={{ type: "spring", bounce: 0.15, duration: 0.3 }}>
+              {TABS.map((t) => (
+                <button key={t.id} data-id={t.id} className={cn("min-h-10 items-center px-5 text-[11px] uppercase tracking-[0.22em] transition-colors", tab === t.id ? "text-gold-light" : "text-muted-foreground hover:text-foreground")}>
+                  {t.label}
+                </button>
+              ))}
+            </AnimatedBackground>
+          </div>
+        </nav>
+        <div className="flex gap-2 text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5">
+            <i className={cn("size-1.5 rounded-full", connected ? "bg-emerald-400" : "bg-destructive")} />
+            {connected ? "VoiceOS bridge on" : "Bridge offline"}
+          </span>
+          <span className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5">
+            <i className={cn("size-1.5 rounded-full", loading ? "animate-pulse bg-gold" : "bg-emerald-400")} />
+            {loading ? `Loading ${inst.name}…` : `${inst.name} ready`}
+          </span>
         </div>
       </header>
 
-      <nav className="picker">
-        {FEATURED.map((d) => (
-          <button key={d.id} className={`chip${d.id === inst.id ? " active" : ""}`} onClick={() => pick(d.id)}>
-            {d.name}
-          </button>
-        ))}
-        <form
-          className="other"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (other.trim()) pick(other.trim());
-            setOther("");
-          }}
-        >
-          <input list="instruments" placeholder="Any instrument… (violin, sitar, kalimba)" value={other} onChange={(e) => setOther(e.target.value)} />
-          <datalist id="instruments">
-            {ALL_INSTRUMENT_NAMES.map((n) => <option key={n} value={n} />)}
-          </datalist>
-        </form>
-        {!FEATURED.some((d) => d.id === inst.id) && <span className="chip active">{inst.name}</span>}
-      </nav>
-      {notice && <p className="notice" onClick={() => setNotice(undefined)}>{notice}</p>}
-
-      <main className="stage">
-        <section className="card">
-          <div className="card-text">
-            <h2>{card.title}</h2>
-            <p>{card.caption}</p>
-          </div>
-          {last && (
-            <button className="ghost" onClick={() => run(last)}>
-              Play again
-            </button>
-          )}
+      <main className="mx-auto max-w-6xl space-y-8 px-6">
+        <section className="flex min-h-[250px] flex-col items-center pt-6 text-center">
+          <p className="text-[11px] uppercase tracking-[0.55em] text-muted-foreground">Now teaching</p>
+          <TextEffect key={card.title} per="word" preset="fade-in-blur" as="h1" speedSegment={0.6} className="mt-3 max-w-4xl text-balance font-display text-5xl leading-[1.05] tracking-wide md:text-7xl" segmentWrapperClassName="gold-text mx-[0.12em] inline-block">
+            {card.title}
+          </TextEffect>
+          <p className="mt-6 min-h-[4.5rem] max-w-2xl text-base leading-relaxed text-foreground/80">{card.caption}</p>
         </section>
 
-        <section className="instrument">
+        <section className="flex flex-wrap items-center justify-center gap-3">
+          <div className="flex flex-wrap items-center rounded-full border border-border bg-card/60 p-1 backdrop-blur">
+            <AnimatedBackground defaultValue={inst.id} onValueChange={(id) => id && id !== inst.id && pick(id)} className="rounded-full bg-gold" transition={{ type: "spring", bounce: 0.15, duration: 0.3 }}>
+              {chips.map((d) => (
+                <button key={d.id} data-id={d.id} className={cn("min-h-10 items-center px-5 text-sm transition-colors", d.id === inst.id ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                  {d.name}
+                </button>
+              ))}
+            </AnimatedBackground>
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (other.trim()) pick(other.trim());
+              setOther("");
+            }}
+          >
+            <input list="instruments" value={other} onChange={(e) => setOther(e.target.value)} placeholder="Any instrument… violin, sitar, kalimba" className="h-11 w-72 rounded-full border border-border bg-card/60 px-5 text-sm outline-none backdrop-blur placeholder:text-muted-foreground focus:border-gold" />
+            <datalist id="instruments">
+              {ALL_INSTRUMENT_NAMES.map((n) => <option key={n} value={n} />)}
+            </datalist>
+          </form>
+        </section>
+        {notice && tab !== "sheet" && (
+          <p className="cursor-pointer text-center text-sm text-destructive" onClick={() => setNotice(undefined)}>
+            {notice}
+          </p>
+        )}
+
+        <SpotlightCard theme="dark" spotlightColor="rgba(212,175,106,0.16)" className="rounded-3xl border border-gold/15 bg-card/50 p-6 backdrop-blur-sm">
           {inst.layout === "fretboard" ? (
-            <Fretboard inst={inst} highlight={highlight} onPlay={playNote} />
+            <Fretboard inst={inst} highlight={performer.highlight} onPlay={playNote} />
           ) : (
-            <Keyboard baseOctave={inst.baseOctave} highlight={highlight} onPlay={playNote} />
+            <Keyboard baseOctave={inst.baseOctave} highlight={performer.highlight} onPlay={playNote} />
           )}
-          <p className="legend">
+          <p className="mt-4 text-center text-xs text-muted-foreground">
             {inst.layout === "fretboard"
               ? "Numbers are fingers: 1 index · 2 middle · 3 ring · 4 pinky. ○ open string, × don't play. Tap the fretboard to play."
               : inst.id === "piano"
-                ? "Numbers are fingers: 1 thumb · 2 index · 3 middle · 4 ring · 5 pinky. Click keys or use your keyboard (A W S E D…)."
-                : "Click keys or use your keyboard (A W S E D…)."}
+                ? "Numbers are fingers: 1 thumb · 2 index · 3 middle · 4 ring · 5 pinky. Click keys or type A W S E D…"
+                : "Click keys or type A W S E D…"}
           </p>
+        </SpotlightCard>
+
+        <section className="min-h-[220px]">
+          {tab === "chords" && (
+            <div className="flex flex-wrap justify-center gap-3">
+              {QUICK_CHORDS.map((c) => (
+                <button key={c} className={cn(chip, "font-display text-lg tracking-wide")} onClick={() => callTool("show_chord", { chord: c })}>
+                  {c}
+                </button>
+              ))}
+              <button className={chip} onClick={() => callTool("show_scale", { root: "C", type: "major" })}>C major scale</button>
+              <button className={chip} onClick={() => callTool("stop")}>Stop</button>
+            </div>
+          )}
+
+          {tab === "sheet" && (
+            <SheetPanel
+              sheet={sheet}
+              cursor={performer.cursor}
+              tempo={tempo}
+              onTempo={setTempo}
+              onPlay={() => callTool("play_sheet", { bpm: tempo })}
+              notice={notice}
+              setNotice={setNotice}
+            />
+          )}
+
+          {tab === "voice" && (
+            <div className="grid gap-8 md:grid-cols-2">
+              <div>
+                <h3 className="mb-3 text-[11px] uppercase tracking-[0.3em] text-muted-foreground">Try saying</h3>
+                <ul className="space-y-1">
+                  {TRY_SAYING.map((t) => (
+                    <li key={t} className="border-b border-border py-2 italic text-foreground/80">{t}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="mb-3 text-[11px] uppercase tracking-[0.3em] text-muted-foreground">Activity</h3>
+                <ul className="space-y-1">
+                  {activity.length === 0 && <li className="py-2 text-muted-foreground">Voice commands from VoiceOS show up here.</li>}
+                  {activity.map((a, i) => (
+                    <li key={`${activity.length - i}-${a.at}`} className="flex items-center gap-3 border-b border-border py-2 text-sm">
+                      <span className={cn("rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider", a.source === "voice" ? "bg-gold text-primary-foreground" : "bg-secondary text-muted-foreground")}>
+                        {a.source === "voice" ? "VoiceOS" : "Web"}
+                      </span>
+                      {a.text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
         </section>
 
-        <section className="quick">
-          {QUICK_CHORDS.map((c) => (
-            <button key={c} className="chip" onClick={() => callTool("show_chord", { chord: c })}>
-              {c}
-            </button>
-          ))}
-          <button className="chip" onClick={() => callTool("show_scale", { root: "C", type: "major" })}>
-            C major scale
-          </button>
-          <button className="chip" onClick={() => callTool("stop")}>Stop</button>
-        </section>
+        <footer className="pb-6 text-center text-[11px] text-muted-foreground">
+          Sounds: Splendid Grand Piano, FluidR3_GM (CC-BY 3.0) and MusyngKite (CC-BY-SA 3.0) soundfonts via smplr.
+        </footer>
       </main>
 
-      <aside className="side">
-        <h3>Try saying</h3>
-        <ul className="try">
-          {TRY_SAYING.map((t) => <li key={t}>{t}</li>)}
-        </ul>
-        <h3>Activity</h3>
-        <ul className="activity">
-          {activity.length === 0 && <li className="empty">Voice commands from VoiceOS show up here.</li>}
-          {activity.map((a, i) => (
-            <li key={`${activity.length - i}-${a.at}`}>
-              <span className={`src ${a.source}`}>{a.source === "voice" ? "VoiceOS" : "Web"}</span>
-              {a.text}
-            </li>
-          ))}
-        </ul>
-        <p className="credits">
-          Sounds: Splendid Grand Piano, FluidR3_GM (CC-BY 3.0) and MusyngKite (CC-BY-SA 3.0) soundfonts via smplr.
-        </p>
-      </aside>
+      <PlayerBar
+        performance={performer.current}
+        instrumentName={inst.name}
+        playing={performer.playing}
+        progress={performer.progress}
+        onToggle={() => (performer.playing ? callTool("stop") : performer.current && performer.run(performer.current))}
+      />
     </div>
   );
 }

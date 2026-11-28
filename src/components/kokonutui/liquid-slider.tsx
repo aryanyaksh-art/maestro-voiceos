@@ -611,7 +611,7 @@ export default function LiquidSlider({
         />
 
         <g clipPath={`url(#${labelId}-glass)`}>
-          <path className="fill-sky-500" d={initialBody} ref={bodyRef} />
+          <path className="fill-gold-deep" d={initialBody} ref={bodyRef} />
           {Array.from({ length: MAX_BUBBLES }, (_, i) => (
             <circle
               className="fill-white/25 stroke-white/70"
@@ -628,7 +628,7 @@ export default function LiquidSlider({
             />
           ))}
           <path
-            className="fill-sky-300 dark:fill-sky-400"
+            className="fill-gold"
             d={initialSurface}
             ref={surfaceRef}
           />

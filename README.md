@@ -56,14 +56,18 @@ Keep `npm run dev` running, then try:
 | `show_chord` | Highlight finger placement, play it, return step-by-step instructions |
 | `show_scale` | Play a scale note by note, highlighting each position |
 | `play_notes` | Play specific notes, in sequence or together |
+| `find_song` | Load sheet music for a traditional/public-domain song by name |
+| `sheet_info` | Title, bars, key, tempo of the loaded sheet |
+| `play_sheet` | Play the sheet (optional bpm, from_bar, to_bar) with note highlights |
+| `explain_bar` | Teach one bar: which notes and where to put your fingers, played slowly |
 | `stop` | Stop playback |
 
 ## Roadmap
 
 1. ~~Core: pick an instrument, play it, drive it from VoiceOS~~
-2. Sheet music: upload MusicXML/MIDI/photo, render with abcjs, play with note-by-note highlights
+2. ~~Sheet music: upload ABC/MIDI/MusicXML/photo/PDF or find a song, render with abcjs, play with note-by-note highlights~~
 3. Practice mode: mic + pitch detection (pitchy) flags wrong notes, then shows and plays the fix
-4. Camera scan to identify an instrument (Gemini), "play any song" (TheSession.org API)
+4. Camera scan to identify an instrument (Gemini), real ukulele samples
 
 See `docs/resources.md` for the researched libraries and sources.
 

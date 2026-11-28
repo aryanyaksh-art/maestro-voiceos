@@ -1,22 +1,45 @@
 import { Note } from "tonal";
 import { ALL_INSTRUMENT_NAMES, FEATURED, getInstrument, resolveInstrument } from "../shared/instruments.ts";
 import type { Performance, ServerMessage, Step } from "../shared/protocol.ts";
-import { chordFor, describeNote, noteHighlight, normalizeChord, scaleFor, withOctave } from "../shared/theory.ts";
+import { chordDisplayName, chordFor, describeNote, noteHighlight, normalizeChord, scaleFor, withOctave } from "../shared/theory.ts";
+import {
+  abcFromSongName,
+  abcFromTheSession,
+  buildSheet,
+  describeBar,
+  performSheet,
+  type Sheet,
+} from "./sheet.ts";
 
 export interface Hub {
   broadcast(msg: ServerMessage): void;
   clientCount(): number;
   instrumentId: string;
+  sheet?: Sheet;
 }
 
 type Args = Record<string, unknown>;
-type Tool = (args: Args, hub: Hub) => string;
+type Tool = (args: Args, hub: Hub) => string | Promise<string>;
 
 let performanceId = 0;
+let sheetId = 0;
 
 function perform(hub: Hub, p: Omit<Performance, "id">) {
   hub.broadcast({ type: "perform", performance: { ...p, id: ++performanceId } });
 }
+
+export function loadSheet(hub: Hub, abc: string, source: string, title?: string) {
+  const sheet = buildSheet(abc, source, ++sheetId, title);
+  hub.sheet = sheet;
+  const { notes: _notes, ...info } = sheet;
+  hub.broadcast({ type: "sheet", sheet: info });
+  return sheet;
+}
+
+const sheetSummary = (s: Sheet) =>
+  `"${s.title}": ${s.bars} bars in ${s.meter}, key of ${s.key}, about ${s.qpm} bpm.`;
+
+const NO_SHEET = "No sheet music is loaded yet. Upload one in the app, or ask me to find a song.";
 
 const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
 
@@ -52,7 +75,7 @@ export const TOOLS: Record<string, Tool> = {
     const c = chordFor(def, name);
     const play = args.play !== false;
     const step: Step = { at: 0, duration: 2.2, notes: play ? c.notes : [], highlight: c.highlight, strum: c.strum };
-    perform(hub, { title: name, caption: c.spoken, steps: [step], restHighlight: c.highlight });
+    perform(hub, { title: chordDisplayName(name), caption: c.spoken, steps: [step], restHighlight: c.highlight });
     return c.spoken;
   },
 
@@ -93,6 +116,48 @@ export const TOOLS: Record<string, Tool> = {
     hub.broadcast({ type: "stop" });
     return "Stopped.";
   },
+
+  async find_song(args, hub) {
+    const name = str(args.name).trim();
+    if (!name) return "Tell me which song to look for.";
+    try {
+      const tune = await abcFromTheSession(name);
+      const sheet = tune ? loadSheet(hub, tune.abc, "thesession.org", tune.title) : loadSheet(hub, await abcFromSongName(name), "ai", name);
+      return `Loaded ${sheetSummary(sheet)} Say "play it" to hear it, or "explain bar 1".`;
+    } catch (e) {
+      return `I couldn't load "${name}": ${(e as Error).message}`;
+    }
+  },
+
+  sheet_info(_args, hub) {
+    return hub.sheet ? sheetSummary(hub.sheet) : NO_SHEET;
+  },
+
+  play_sheet(args, hub) {
+    if (!hub.sheet) return NO_SHEET;
+    const def = getInstrument(hub.instrumentId);
+    const opts = {
+      qpm: args.bpm == null ? undefined : Number(args.bpm),
+      fromBar: args.from_bar == null ? undefined : Number(args.from_bar),
+      toBar: args.to_bar == null ? undefined : Number(args.to_bar),
+    };
+    const p = performSheet(hub.sheet, def, ++performanceId, opts);
+    if (!p.steps.length) return `There are no notes in that range. The sheet has ${hub.sheet.bars} bars.`;
+    hub.broadcast({ type: "perform", performance: p });
+    return p.caption;
+  },
+
+  explain_bar(args, hub) {
+    if (!hub.sheet) return NO_SHEET;
+    const bar = Number(args.bar);
+    const def = getInstrument(hub.instrumentId);
+    const text = describeBar(hub.sheet, def, bar);
+    if (!text) return `Bar ${args.bar} doesn't exist. The sheet has ${hub.sheet.bars} bars.`;
+    const qpm = Number(args.bpm ?? Math.round(hub.sheet.qpm * 0.6));
+    const p = performSheet(hub.sheet, def, ++performanceId, { qpm, fromBar: bar, toBar: bar });
+    hub.broadcast({ type: "perform", performance: { ...p, title: `Bar ${bar}`, caption: text } });
+    return `${text} I'm playing it slowly now.`;
+  },
 };
 
 function mergeHighlights(def: ReturnType<typeof getInstrument>, notes: string[]) {
@@ -104,12 +169,12 @@ function mergeHighlights(def: ReturnType<typeof getInstrument>, notes: string[])
   return { kind: "frets" as const, positions, muted: [] };
 }
 
-export function runTool(name: string, args: Args, hub: Hub, source: "voice" | "web") {
+export async function runTool(name: string, args: Args, hub: Hub, source: "voice" | "web") {
   const tool = TOOLS[name];
   if (!tool) return { ok: false, text: `Unknown tool "${name}".` };
   const argText = Object.values(args).filter((v) => v !== undefined).map((v) => (Array.isArray(v) ? v.join(" ") : String(v))).join(", ");
   hub.broadcast({ type: "activity", entry: { at: Date.now(), source, text: `${name.replace(/_/g, " ")}${argText ? `: ${argText}` : ""}` } });
-  let text = tool(args, hub);
+  let text = await tool(args, hub);
   if (hub.clientCount() === 0) text += " (Note: the Maestro web app isn't open, so nothing is shown or heard. Open http://localhost:5180.)";
   return { ok: true, text };
 }

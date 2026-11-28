@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { animate, stagger } from "animejs";
+import { useEffect, useRef, useState } from "react";
 import { Note } from "tonal";
 import type { Highlight } from "../../shared/protocol.ts";
 
@@ -17,6 +18,14 @@ export function Keyboard({ baseOctave, highlight, onPlay }: Props) {
   const high = Note.midi(`B${baseOctave + 1}`)!;
   const keyStart = Note.midi(`C${baseOctave}`)!;
   const [pressed, setPressed] = useState<Set<number>>(new Set());
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const badges = root.current?.querySelectorAll(".finger");
+    if (!badges?.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const anim = animate(badges, { scale: [0.3, 1], opacity: [0, 1], duration: 240, delay: stagger(50), ease: "outBack" });
+    return () => void anim.pause();
+  }, [highlight]);
 
   const fingers = new Map<number, number | undefined>();
   if (highlight?.kind === "keys") for (const k of highlight.keys) fingers.set(Note.midi(k.note)!, k.finger);
@@ -57,7 +66,7 @@ export function Keyboard({ baseOctave, highlight, onPlay }: Props) {
   };
 
   return (
-    <div className="keyboard" role="group" aria-label="Keyboard">
+    <div ref={root} className="keyboard" role="group" aria-label="Keyboard">
       {whites.map((m) => (
         <button key={m} className={keyClass(m, "key white")} onPointerDown={() => press(m)} aria-label={Note.fromMidiSharps(m)}>
           {badge(m)}

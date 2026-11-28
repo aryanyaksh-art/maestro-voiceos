@@ -18,25 +18,17 @@ npm run dev              # backend :8787 + web :5180
 ```
 Click once on the page to unlock audio. Test the VoiceOS path without VoiceOS: an MCP stdio client launching `npx tsx mcp/server.ts` and calling `pick_instrument` then `show_chord` (done once, worked).
 
-## Done (committed on main)
-- Step 1: pick instrument (piano/guitar/ukulele with hand-written chord shapes, ~40 more GM sounds as keyboards), play in browser, tools `pick_instrument, whats_loaded, list_instruments, show_chord, show_scale, play_notes, stop`. Theory in `shared/theory.ts`, tools in `server/tools.ts`.
+## Done
+- **Step 1:** pick instrument (piano/guitar/ukulele with hand-written chord shapes, ~40 more GM sounds as keyboards), play in browser, chords/scales/notes. Theory in `shared/theory.ts`.
+- **Step 2: sheet music.** Server (`server/sheet.ts`) loads ABC text, MIDI (`@tonejs/midi` to ABC), MusicXML/photo/PDF (Gemini to ABC, `server/gemini.ts` tries each key x model until one answers), and songs by name (TheSession.org first, then Gemini for public-domain tunes; copyrighted songs are refused). abcjs `parseOnly().setUpAudio()` gives every note with pitch, time and char offset. Bar numbers follow the printed sheet and are printed on the music (`%%barnumbers 1`). Sheets are moved by octaves to fit the instrument. Upload endpoint: `POST /api/sheet`.
+- **Tools** (all in `server/tools.ts`, relayed by `mcp/server.ts`): pick_instrument, whats_loaded, list_instruments, show_chord, show_scale, play_notes, stop, find_song, sheet_info, play_sheet(bpm, from_bar, to_bar), explain_bar(bar, bpm). Tested end to end through a stdio MCP client.
+- **Frontend rebuilt** in the gold concert-hall style (Tailwind v4, shadcn): React Bits LightRays + SpotlightCard, Motion Primitives (TextEffect, AnimatedBackground, GlowEffect, Magnetic), KokonutUI (FileUpload, LiquidSlider recolored gold, AttractButton), anime.js finger-dot animations, abcjs sheet view with live cursor, fixed bottom player bar with waveform. Files: `src/App.tsx`, `src/components/{PlayerBar,SheetPanel,Keyboard,Fretboard}.tsx`, `src/hooks/usePerformer.ts`.
+- Installed but not used yet: Watermelon (waveform-scrub, knob-slider, morphing-button), Bklit charts (area-chart, gauge-chart), ECharts, KokonutUI ai-voice and smooth-tab, React Bits ShinyText/GradientText. They are meant for practice mode.
 
-## In progress (uncommitted or partially done when this was written)
-1. **Frontend rebuild with the user's chosen UI libraries**, styled like the "Symphony" template the user liked: near-black, gold gradient serif title (Cinzel), spaced-caps nav, spotlight hero, instrument as the centerpiece, fixed bottom "now playing" bar with waveform and gold round play button.
-   - Tailwind v4 + shadcn configured (`components.json`, `@` alias, `src/styles.css` has the gold theme).
-   - Libraries from https://kenisbuilding.com/resources, installed with `npx shadcn@latest add -y -o <name>`:
-     - KokonutUI (`@kokonutui/...`): file-upload, ai-voice, attract-button, liquid-slider, smooth-tab
-     - Watermelon (`https://registry.watermelon.sh/r/<name>.json`): waveform-scrub, knob-slider, morphing-button
-     - React Bits (`@react-bits/<Name>-TS-TW`): LightRays, SpotlightCard, ShinyText, GradientText, CountUp
-     - Motion Primitives (`https://motion-primitives.com/c/<name>.json`): text-effect, animated-background, animated-number, glow-effect, spotlight, magnetic, text-shimmer
-     - Bklit (`@bklit/area-chart`, `@bklit/gauge-chart`) and Apache ECharts (`echarts-for-react`): for practice-mode charts
-     - anime.js (`animejs` v4): stagger animations (fretboard dots, waveform)
-   - Principles to follow (from that page): animations under ~300ms, close faster than open, stagger 30-60ms, respect prefers-reduced-motion, tap targets 44px.
-2. **Step 2: sheet music.** Plan: `abcjs` renders and times playback (TimingCallbacks gives `midiPitches` and `measureNumber`), we play through our AudioEngine and highlight the instrument. Input converters on the server: ABC text (passthrough), MIDI (`@tonejs/midi` to ABC), photo/PDF/MusicXML (Gemini to ABC). Song search via TheSession.org API (see docs/resources.md). New tools: `play_sheet(bpm, from_bar)`, `explain_bar(n)`, `find_tune(name)`.
-
-## Next steps after that
-3. Practice mode: mic + `pitchy` (monophonic) compares played notes to the sheet, flags wrong ones, shows correct fingering and plays it. Charts via ECharts/Bklit.
-4. Camera scan of an instrument with Gemini vision; real CC0 ukulele samples (NeoSoundFonts/SimonePiervergili-Ukulele, see docs).
+## Next steps
+3. **Practice mode** (the headline feature): mic + `pitchy` (monophonic) compares what the user plays to the sheet note by note, flags wrong notes, then shows correct fingering and plays it. Use Bklit/ECharts for a pitch-trace or accuracy chart and KokonutUI ai-voice as the mic level display. New voice tools: start_practice, what_did_i_get_wrong. Test early that the browser mic and VoiceOS can both listen.
+4. Camera scan to identify an instrument (Gemini vision), real CC0 ukulele samples (NeoSoundFonts/SimonePiervergili-Ukulele, see docs/resources.md).
+5. Polish: untested paths are the photo/PDF/MusicXML upload (needs a real image to try), real VoiceOS (only a stand-in MCP client was used), and sound through speakers.
 
 ## Gotchas
 - Gemini: the user's main key works with `gemini-2.5-flash`. Two teammate keys (they start with `AQ.`) return "model no longer available to new users" for 2.5-flash, so they need a newer model name; list models with `ai.models.list()` to find one. Keys live in the git-ignored `.env` (`GEMINI_API_KEY`, `GEMINI_API_KEYS_BACKUP` comma-separated). They were pasted into chat, so recommend rotating them after the hackathon.

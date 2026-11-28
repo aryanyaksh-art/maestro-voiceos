@@ -89,6 +89,49 @@ server.registerTool(
 );
 
 server.registerTool(
+  "find_song",
+  {
+    description:
+      "Look up a song or tune by name and load its sheet music into Maestro, ready to play. Works for traditional and public-domain tunes (folk tunes, Twinkle Twinkle, Ode to Joy, Amazing Grace). Use when the user asks to play or learn a song and no sheet is loaded.",
+    inputSchema: { name: z.string().describe('Song or tune name, e.g. "Drowsy Maggie" or "Ode to Joy"') },
+  },
+  (args) => call("find_song", args),
+);
+
+server.registerTool(
+  "sheet_info",
+  { description: "Tell the user about the sheet music currently loaded: title, number of bars, key, time signature and tempo." },
+  () => call("sheet_info"),
+);
+
+server.registerTool(
+  "play_sheet",
+  {
+    description:
+      "Play the loaded sheet music on the current instrument. The notes light up on the instrument and on the printed music as they play. Use for 'play it', 'play it slower', 'play from bar 5', 'play bars 9 to 12'.",
+    inputSchema: {
+      bpm: z.number().optional().describe("Tempo in quarter notes per minute. Lower it when the user asks to go slower."),
+      from_bar: z.number().optional().describe("First bar to play (default: the start)"),
+      to_bar: z.number().optional().describe("Last bar to play (default: the end)"),
+    },
+  },
+  (args) => call("play_sheet", args),
+);
+
+server.registerTool(
+  "explain_bar",
+  {
+    description:
+      "Teach one bar of the loaded sheet music: says which notes to play and where to put your fingers on the current instrument, and plays the bar slowly while highlighting each note. Use for 'how do I play bar 3', 'what's in measure 8', 'help me with the hard part'.",
+    inputSchema: {
+      bar: z.number().describe("Bar (measure) number, starting at 1"),
+      bpm: z.number().optional().describe("Tempo to play it at; defaults to a slow practice speed"),
+    },
+  },
+  (args) => call("explain_bar", args),
+);
+
+server.registerTool(
   "stop",
   { description: "Stop whatever Maestro is playing." },
   () => call("stop"),

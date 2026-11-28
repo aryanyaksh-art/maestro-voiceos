@@ -13,6 +13,10 @@ export interface Step {
   highlight: Highlight;
   /** Spread note onsets by this many seconds, like a strum. */
   strum?: number;
+  /** Character offset in the sheet's ABC text, used to move the cursor on the printed music. */
+  sheetChar?: number;
+  /** Bar number in the sheet this step belongs to. */
+  bar?: number;
 }
 
 export interface Performance {
@@ -22,6 +26,22 @@ export interface Performance {
   steps: Step[];
   /** Highlight left on screen after the last step finishes. */
   restHighlight?: Highlight;
+  /** Set when this performance plays the loaded sheet. */
+  sheetId?: number;
+}
+
+export interface SheetInfo {
+  id: number;
+  title: string;
+  abc: string;
+  source: string;
+  /** Quarter notes per minute. */
+  qpm: number;
+  meter: string;
+  key: string;
+  bars: number;
+  /** Octaves the sheet was moved so it fits the current instrument. */
+  shifted: number;
 }
 
 export interface ActivityEntry {
@@ -33,5 +53,6 @@ export interface ActivityEntry {
 export type ServerMessage =
   | { type: "instrument"; id: string }
   | { type: "perform"; performance: Performance }
+  | { type: "sheet"; sheet: SheetInfo }
   | { type: "stop" }
   | { type: "activity"; entry: ActivityEntry };

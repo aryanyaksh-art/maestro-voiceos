@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { animate, stagger } from "animejs";
+import { useEffect, useRef, useState } from "react";
 import type { InstrumentDef } from "../../shared/instruments.ts";
 import type { Highlight } from "../../shared/protocol.ts";
 import { fretNote } from "../../shared/theory.ts";
@@ -26,6 +27,15 @@ export function Fretboard({ inst, highlight, onPlay }: Props) {
   const H = TOP * 2 + SPACING * (strings.length - 1);
   const y = (s: number) => TOP + s * SPACING;
   const [flash, setFlash] = useState<string>();
+  const svg = useRef<SVGSVGElement>(null);
+
+  // Fingers pop onto the strings one after another, low string first.
+  useEffect(() => {
+    const dots = svg.current?.querySelectorAll(".dot, .open-dot");
+    if (!dots?.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const anim = animate(dots, { scale: [0.3, 1], opacity: [0, 1], duration: 240, delay: stagger(40), ease: "outBack" });
+    return () => void anim.pause();
+  }, [highlight]);
 
   const lit = highlight?.kind === "frets" ? highlight.positions : [];
   const muted = highlight?.kind === "frets" ? highlight.muted : [];
@@ -37,7 +47,7 @@ export function Fretboard({ inst, highlight, onPlay }: Props) {
   };
 
   return (
-    <svg className="fretboard" viewBox={`0 0 ${W} ${H + 18}`} role="group" aria-label={`${inst.name} fretboard`}>
+    <svg ref={svg} className="fretboard" viewBox={`0 0 ${W} ${H + 18}`} role="group" aria-label={`${inst.name} fretboard`}>
       <rect x={NUT} y={TOP - 18} width={END - NUT} height={H - TOP * 2 + 36} rx={6} className="wood" />
       {INLAYS.map((f) => (
         <circle key={f} cx={cellX(f)} cy={H / 2} r={7} className="inlay" />

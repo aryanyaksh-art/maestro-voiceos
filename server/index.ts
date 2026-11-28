@@ -3,7 +3,8 @@ import { createServer } from "node:http";
 import express from "express";
 import { WebSocket, WebSocketServer } from "ws";
 import type { ActivityEntry, ServerMessage } from "../shared/protocol.ts";
-import { runTool, TOOLS, type Hub } from "./tools.ts";
+import { abcFromImageOrPdf, abcFromMusicXml, midiToAbc } from "./sheet.ts";
+import { loadSheet, runTool, TOOLS, type Hub } from "./tools.ts";
 
 const PORT = Number(process.env.MAESTRO_PORT ?? 8787);
 const app = express();
@@ -15,6 +16,7 @@ const recent: ActivityEntry[] = [];
 
 const hub: Hub = {
   instrumentId: "piano",
+  sheet: undefined,
   clientCount: () => wss.clients.size,
   broadcast(msg: ServerMessage) {
     if (msg.type === "activity") {
@@ -29,6 +31,10 @@ const hub: Hub = {
 wss.on("connection", (socket) => {
   const send = (m: ServerMessage) => socket.send(JSON.stringify(m));
   send({ type: "instrument", id: hub.instrumentId });
+  if (hub.sheet) {
+    const { notes: _notes, ...info } = hub.sheet;
+    send({ type: "sheet", sheet: info });
+  }
   for (const entry of recent) send({ type: "activity", entry });
 });
 
@@ -36,10 +42,39 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, clients: hub.clientCount(), instrument: hub.instrumentId, tools: Object.keys(TOOLS) });
 });
 
-app.post("/api/tool/:name", (req, res) => {
+app.post("/api/tool/:name", async (req, res) => {
   const source = req.query.source === "web" ? "web" : "voice";
-  const result = runTool(req.params.name, req.body ?? {}, hub, source);
+  const result = await runTool(req.params.name, req.body ?? {}, hub, source);
   res.status(result.ok ? 200 : 404).json(result);
+});
+
+// Upload sheet music: ABC/text, MIDI, MusicXML, or a photo/PDF (read by Gemini).
+app.post("/api/sheet", async (req, res) => {
+  const { filename = "sheet", mime = "", text, base64 } = req.body as { filename?: string; mime?: string; text?: string; base64?: string };
+  const title = filename.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+  const ext = filename.toLowerCase().split(".").pop() ?? "";
+  try {
+    let abc: string;
+    let source: string;
+    if (text !== undefined && (ext === "abc" || ext === "txt" || ext === "")) {
+      [abc, source] = [text, "abc"];
+    } else if (ext === "mid" || ext === "midi") {
+      [abc, source] = [midiToAbc(Buffer.from(base64 ?? "", "base64"), title), "midi"];
+    } else if (ext === "xml" || ext === "musicxml") {
+      const xml = text ?? Buffer.from(base64 ?? "", "base64").toString("utf8");
+      [abc, source] = [await abcFromMusicXml(xml), "musicxml"];
+    } else if (mime.startsWith("image/") || mime === "application/pdf" || ext === "pdf") {
+      [abc, source] = [await abcFromImageOrPdf(base64 ?? "", mime || "application/pdf"), "photo"];
+    } else {
+      res.status(415).json({ ok: false, text: "I can read ABC, MIDI, MusicXML, PDFs and photos of sheet music." });
+      return;
+    }
+    const sheet = loadSheet(hub, abc, source, title);
+    hub.broadcast({ type: "activity", entry: { at: Date.now(), source: "web", text: `uploaded sheet: ${sheet.title}` } });
+    res.json({ ok: true, text: `Loaded "${sheet.title}": ${sheet.bars} bars in ${sheet.meter}, key of ${sheet.key}.` });
+  } catch (e) {
+    res.status(422).json({ ok: false, text: (e as Error).message });
+  }
 });
 
 server.listen(PORT, () => {
