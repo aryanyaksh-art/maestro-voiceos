@@ -21,6 +21,14 @@ npm run dev        # backend :8787 + web http://localhost:5180
 ```
 On the user's PC the project lives at `C:\Users\aryan\maestro-voiceos` (not OneDrive). Port 5173 is used by another program there, hence 5180. Production: `npm run build && npm start` serves the app and API from one process on `$PORT`.
 
+## VoiceOS status (latest): integration built and responding
+In VoiceOS (Apps → Custom → Create → "Tell VoiceOS what to build") the user pasted the description below and VoiceOS generated an integration called **Trebly**; its Logs panel showed real calls succeeding against the running app (stop, stop_practice, what_did_i_get_wrong returned normal results). Remaining: press **Save & close**, then confirm by voice with Agent Mode (hold Alt+Ctrl and say "I want to play the trumpet", "show me a G chord", "find Drowsy Maggie and play it") with Trebly open at localhost:5180 and `npm run dev` running. The MCP-URL route (`http://localhost:8787/mcp`) and the folder route (`voiceos-integration/`) are alternatives and were not needed.
+
+Description that worked:
+> Create an integration called Trebly. It controls a music-teaching app running on this computer. Every tool is one HTTP POST to http://localhost:8787/api/tool/TOOL_NAME with a JSON body of the arguments and the header x-trebly-session: local. The response JSON has a "text" field; say that text back. No confirmation needed; allow network access to localhost. Tools: pick_instrument(instrument), whats_loaded(), list_instruments(), show_chord(chord, play optional), show_scale(root, type optional, bpm optional), play_notes(notes list, together optional, bpm optional), find_song(name), sheet_info(), play_sheet(bpm, from_bar, to_bar all optional), explain_bar(bar, bpm optional), scan_instrument(), start_practice(from_bar, to_bar optional), stop_practice(), what_did_i_get_wrong(), stop().
+
+If commands are added or renamed in `shared/toolSpecs.ts`, ask VoiceOS to update the integration (use "Edit with AI" / the chat box in the builder) with the new tool list.
+
 ## Connect VoiceOS (no API key needed)
 **Easiest (what the user's VoiceOS build offers):** Apps → Custom → **Create** opens "Tell VoiceOS what to build — describe it, or paste an MCP server URL". Paste `http://localhost:8787/mcp` and click Generate. That URL is Trebly's own Streamable-HTTP MCP endpoint (`server/mcpHttp.ts`, stateless, `?sid=...` picks a session); tested with a real MCP HTTP client (15 tools, calls change the app). The app must be running (`npm run dev`). If VoiceOS rejects a localhost URL, fall back to the folder install below, or describe the tools in words (it generates an integration that POSTs to `/api/tool/<name>`).
 
