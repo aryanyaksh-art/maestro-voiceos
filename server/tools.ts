@@ -1,0 +1,115 @@
+import { Note } from "tonal";
+import { ALL_INSTRUMENT_NAMES, FEATURED, getInstrument, resolveInstrument } from "../shared/instruments.ts";
+import type { Performance, ServerMessage, Step } from "../shared/protocol.ts";
+import { chordFor, describeNote, noteHighlight, normalizeChord, scaleFor, withOctave } from "../shared/theory.ts";
+
+export interface Hub {
+  broadcast(msg: ServerMessage): void;
+  clientCount(): number;
+  instrumentId: string;
+}
+
+type Args = Record<string, unknown>;
+type Tool = (args: Args, hub: Hub) => string;
+
+let performanceId = 0;
+
+function perform(hub: Hub, p: Omit<Performance, "id">) {
+  hub.broadcast({ type: "perform", performance: { ...p, id: ++performanceId } });
+}
+
+const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
+
+export const TOOLS: Record<string, Tool> = {
+  list_instruments() {
+    return `Featured (with fingering diagrams): ${FEATURED.map((d) => d.name).join(", ")}. Also playable: ${ALL_INSTRUMENT_NAMES.filter((n) => !FEATURED.some((f) => f.name === n)).join(", ")}.`;
+  },
+
+  pick_instrument(args, hub) {
+    const def = resolveInstrument(str(args.instrument));
+    if (!def) return `I don't have "${str(args.instrument)}" yet. Try one of: ${ALL_INSTRUMENT_NAMES.join(", ")}.`;
+    hub.instrumentId = def.id;
+    hub.broadcast({ type: "instrument", id: def.id });
+    const how =
+      def.layout === "fretboard"
+        ? `It's shown as a fretboard, strings top to bottom: ${def.stringNames!.join(", ")}.`
+        : def.featured
+          ? "It's shown as a keyboard."
+          : `It's shown as a keyboard that sounds like a ${def.name.toLowerCase()}.`;
+    return `Loaded ${def.name}. ${how} Ask for any chord, scale or notes.`;
+  },
+
+  whats_loaded(_args, hub) {
+    const def = getInstrument(hub.instrumentId);
+    const strings = def.tuning ? ` Strings top to bottom: ${def.stringNames!.join(", ")}.` : "";
+    return `Current instrument: ${def.name} (${def.layout}).${strings}`;
+  },
+
+  show_chord(args, hub) {
+    const name = normalizeChord(str(args.chord));
+    if (!name) return `"${str(args.chord)}" isn't a chord I recognize. Try something like "G", "A minor" or "D7".`;
+    const def = getInstrument(hub.instrumentId);
+    const c = chordFor(def, name);
+    const play = args.play !== false;
+    const step: Step = { at: 0, duration: 2.2, notes: play ? c.notes : [], highlight: c.highlight, strum: c.strum };
+    perform(hub, { title: name, caption: c.spoken, steps: [step], restHighlight: c.highlight });
+    return c.spoken;
+  },
+
+  show_scale(args, hub) {
+    const def = getInstrument(hub.instrumentId);
+    const s = scaleFor(def, str(args.root), str(args.type ?? "major"));
+    if (!s) return `I couldn't build a "${str(args.root)} ${str(args.type)}" scale.`;
+    const beat = 60 / Number(args.bpm ?? 100);
+    const steps: Step[] = s.notes.map((note, i) => ({
+      at: i * beat,
+      duration: beat * 0.95,
+      notes: [note],
+      highlight: noteHighlight(def, note, s.fingers[i]),
+    }));
+    const spokenNotes = s.notes.map((n) => describeNote(def, n)).join(", ");
+    const fingering = s.fingers.length ? " Right hand fingering: 1 2 3, tuck your thumb under, then 1 2 3 4 5." : "";
+    const caption = `${s.name} scale: ${spokenNotes}.${fingering}`;
+    perform(hub, { title: `${s.name} scale`, caption, steps });
+    return caption;
+  },
+
+  play_notes(args, hub) {
+    const def = getInstrument(hub.instrumentId);
+    const raw = Array.isArray(args.notes) ? args.notes.map(str) : str(args.notes).split(/[\s,]+/);
+    const notes = raw.map((n) => withOctave(n, def)).filter((n): n is string => !!n);
+    if (!notes.length) return `I couldn't read any notes from "${raw.join(" ")}". Use names like C4, F#3 or Bb.`;
+    const together = args.together === true;
+    const beat = 60 / Number(args.bpm ?? 100);
+    const steps: Step[] = together
+      ? [{ at: 0, duration: 2, notes, highlight: mergeHighlights(def, notes) }]
+      : notes.map((note, i) => ({ at: i * beat, duration: beat * 0.95, notes: [note], highlight: noteHighlight(def, note) }));
+    const caption = `Playing ${notes.map((n) => describeNote(def, n)).join(", ")}${together ? " together" : ""}.`;
+    perform(hub, { title: notes.map((n) => Note.pitchClass(n)).join(" "), caption, steps });
+    return caption;
+  },
+
+  stop(_args, hub) {
+    hub.broadcast({ type: "stop" });
+    return "Stopped.";
+  },
+};
+
+function mergeHighlights(def: ReturnType<typeof getInstrument>, notes: string[]) {
+  if (def.layout === "keyboard") return { kind: "keys" as const, keys: notes.map((note) => ({ note })) };
+  const positions = notes.flatMap((n) => {
+    const h = noteHighlight(def, n);
+    return h.kind === "frets" ? h.positions : [];
+  });
+  return { kind: "frets" as const, positions, muted: [] };
+}
+
+export function runTool(name: string, args: Args, hub: Hub, source: "voice" | "web") {
+  const tool = TOOLS[name];
+  if (!tool) return { ok: false, text: `Unknown tool "${name}".` };
+  const argText = Object.values(args).filter((v) => v !== undefined).map((v) => (Array.isArray(v) ? v.join(" ") : String(v))).join(", ");
+  hub.broadcast({ type: "activity", entry: { at: Date.now(), source, text: `${name.replace(/_/g, " ")}${argText ? `: ${argText}` : ""}` } });
+  let text = tool(args, hub);
+  if (hub.clientCount() === 0) text += " (Note: the Maestro web app isn't open, so nothing is shown or heard. Open http://localhost:5180.)";
+  return { ok: true, text };
+}

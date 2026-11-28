@@ -1,0 +1,72 @@
+# Maestro
+
+Pick (or scan) any instrument, play it in the browser, and learn it by talking to VoiceOS.
+Say *"how do I play a G chord on ukulele?"* and Maestro lights up exactly where each finger goes, plays it, and VoiceOS reads you the steps.
+
+Built for Terminal X26.
+
+## How it fits together
+
+```
+You speak ─► VoiceOS ─► mcp/server.ts (stdio MCP, launched by VoiceOS)
+                              │ POST /api/tool/:name
+                              ▼
+                        server/ (Express + WebSocket, port 8787)
+                              │ pushes performances over /ws
+                              ▼
+                        Web app (Vite + React, port 5180)
+```
+
+- `shared/`: instrument definitions, chord shapes, fingering text, and the message types both sides use
+- `server/tools.ts`: every tool lives here. VoiceOS and the web UI's buttons call the same functions.
+- `mcp/server.ts`: thin relay so VoiceOS can restart it without killing the app
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env   # add your Gemini key
+npm run dev            # backend on :8787, web app on http://localhost:5180
+```
+
+Open http://localhost:5180 and click once to turn on sound (browsers block audio until you interact).
+
+## Connect VoiceOS
+
+VoiceOS → **Settings → Integrations → Custom Integrations → Add**, name it **Maestro**, and set the launch command to:
+
+```
+npx tsx C:\full\path\to\maestro\mcp\server.ts
+```
+
+Keep `npm run dev` running, then try:
+
+- "I want to play the ukulele"
+- "How do I play an F chord?"
+- "Teach me the C major scale, slowly"
+- "Play C, E and G together"
+- "Switch to a sitar"
+
+## Voice tools
+
+| Tool | What it does |
+|---|---|
+| `pick_instrument` | Switch instrument (piano, guitar, ukulele, bass, plus ~40 sampled ones like violin, sitar, kalimba) |
+| `whats_loaded` / `list_instruments` | What's on screen / what's available |
+| `show_chord` | Highlight finger placement, play it, return step-by-step instructions |
+| `show_scale` | Play a scale note by note, highlighting each position |
+| `play_notes` | Play specific notes, in sequence or together |
+| `stop` | Stop playback |
+
+## Roadmap
+
+1. ~~Core: pick an instrument, play it, drive it from VoiceOS~~
+2. Sheet music: upload MusicXML/MIDI/photo, render with abcjs, play with note-by-note highlights
+3. Practice mode: mic + pitch detection (pitchy) flags wrong notes, then shows and plays the fix
+4. Camera scan to identify an instrument (Gemini), "play any song" (TheSession.org API)
+
+See `docs/resources.md` for the researched libraries and sources.
+
+## Credits
+
+Sounds: Splendid Grand Piano, FluidR3_GM (CC-BY 3.0) and MusyngKite (CC-BY-SA 3.0) soundfonts via [smplr](https://github.com/danigb/smplr).
