@@ -78,12 +78,27 @@ export class AudioEngine {
   private ready: Promise<void> = Promise.resolve();
   private loadedSound = "";
   private lastStart = new Map<string, number>();
+  private keepAlive?: HTMLAudioElement;
 
   get unlocked() {
     return this.ctx.state === "running";
   }
 
   unlock() {
+    // iPhones mute web audio when the silent switch is on, unless the page is marked as playing media.
+    try {
+      const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = "playback";
+      if (!this.keepAlive) {
+        const a = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=");
+        a.loop = true;
+        a.setAttribute("playsinline", "");
+        this.keepAlive = a;
+        void a.play().catch(() => (this.keepAlive = undefined));
+      }
+    } catch {
+      /* optional */
+    }
     return this.ctx.resume();
   }
 
