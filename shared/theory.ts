@@ -1,5 +1,7 @@
 import { Chord, Note, Scale } from "tonal";
 import type { InstrumentDef } from "./instruments.ts";
+import { chordbookShape } from "./chordbook.ts";
+import { fretNote, stringMidi } from "./fretboard.ts";
 import type { Highlight } from "./protocol.ts";
 
 const FINGER_NAMES = ["", "index finger", "middle finger", "ring finger", "pinky"];
@@ -27,6 +29,9 @@ const QUALITY: Record<string, string> = {
   sus2: "sus2", "suspended 2": "sus2", sus4: "sus4", sus: "sus4", "suspended 4": "sus4",
   dim: "dim", diminished: "dim", aug: "aug", augmented: "aug",
   "5": "5", power: "5", "power chord": "5",
+  ninth: "9", "dominant ninth": "9", "major ninth": "maj9", "minor ninth": "m9", sixth: "6", "major sixth": "6", "minor sixth": "m6",
+  "half diminished": "m7b5", "half-diminished": "m7b5", "diminished seventh": "dim7", "augmented seventh": "aug7",
+  "suspended fourth seventh": "7sus4", eleventh: "11", thirteenth: "13", "add nine": "add9", add9: "add9",
 };
 
 /** "a minor" -> "Am", "E flat major" -> "Eb", "G7" -> "G7". Returns undefined if it isn't a chord. */
@@ -35,14 +40,34 @@ export function normalizeChord(input: string): string | undefined {
   if (!m) return undefined;
   const acc = !m[2] ? "" : /#|♯|sharp/i.test(m[2]) ? "#" : "b";
   const rest = m[3].trim();
-  const quality = QUALITY[rest] ?? QUALITY[rest.toLowerCase()] ?? rest.replace(/\s+/g, "");
+  const quality = QUALITY[rest] ?? QUALITY[rest.toLowerCase()] ?? symbolize(rest);
   const name = m[1].toUpperCase() + acc + quality;
   return Chord.get(name).empty ? undefined : name;
 }
 
+/** Turns spoken quality words into chord symbols: "minor 11" -> "m11", "major 9" -> "maj9". */
+function symbolize(words: string) {
+  return words
+    .toLowerCase()
+    .replace(/half[ -]?diminished/g, "m7b5")
+    .replace(/diminished/g, "dim")
+    .replace(/augmented/g, "aug")
+    .replace(/suspended/g, "sus")
+    .replace(/minor|min/g, "m")
+    .replace(/major|maj/g, "maj")
+    .replace(/dominant/g, "")
+    .replace(/thirteenth/g, "13")
+    .replace(/eleventh/g, "11")
+    .replace(/ninth|nine/g, "9")
+    .replace(/seventh|seven/g, "7")
+    .replace(/sixth|six/g, "6")
+    .replace(/\s+/g, "");
+}
+
 export function chordDisplayName(name: string) {
   const c = Chord.get(name);
-  return `${c.tonic} ${c.type || "major"}`.replace(" dominant seventh", "7").replace("major seventh", "major 7").replace("minor seventh", "minor 7");
+  if (!c.type) return `${c.tonic} ${name.slice((c.tonic ?? "").length)}`;
+  return `${c.tonic} ${c.type}`.replace(" dominant seventh", "7").replace("major seventh", "major 7").replace("minor seventh", "minor 7");
 }
 
 // ---------- fretted chord shapes ----------
@@ -92,11 +117,25 @@ const SHAPES: Record<string, Map<string, Shape>> = {
   ukulele: indexShapes(UKULELE_SHAPES),
 };
 
-function stringMidi(inst: InstrumentDef) {
-  return inst.tuning!.map((n) => Note.midi(n)!);
+/** A baritone ukulele is tuned like the top four guitar strings, so it borrows guitar shapes. */
+function pickShape(inst: InstrumentDef, chordName: string): Shape {
+  const sourceId = inst.id === "baritone-ukulele" ? "guitar" : inst.id;
+  let shape = SHAPES[sourceId]?.get(shapeKey(chordName)) ?? bookShape(sourceId, chordName);
+  if (shape && sourceId !== inst.id) {
+    const n = inst.tuning!.length;
+    shape = { frets: shape.frets.slice(0, n), fingers: shape.fingers.slice(0, n) };
+    if (shape.frets.every((f) => f === null)) shape = undefined;
+  }
+  return shape ?? computeShape(inst, chordName);
 }
 
-/** Fallback shape for chords we have no hand-written shape for: lowest frets that hit chord tones, root in the bass. */
+/** Second choice: the chord book, for guitar and ukulele chords we haven't hand-picked. */
+function bookShape(instrumentId: string, chordName: string): Shape | undefined {
+  const b = chordbookShape(instrumentId, chordName);
+  return b && { frets: b.frets.slice().reverse(), fingers: b.fingers.slice().reverse() };
+}
+
+/** Last resort for chords we have no hand-written shape for: lowest frets that hit chord tones, root in the bass. */
 function computeShape(inst: InstrumentDef, chordName: string): Shape {
   const chromas = new Set(Chord.get(chordName).notes.map((n) => Note.chroma(n)));
   const root = Note.chroma(Chord.get(chordName).tonic ?? "");
@@ -114,10 +153,6 @@ function computeShape(inst: InstrumentDef, chordName: string): Shape {
     }
   }
   return { frets, fingers: frets.map(() => null) };
-}
-
-export function fretNote(inst: InstrumentDef, string: number, fret: number) {
-  return Note.fromMidiSharps(stringMidi(inst)[string] + fret);
 }
 
 // ---------- results ----------
@@ -164,7 +199,7 @@ export function chordFor(inst: InstrumentDef, chordName: string): ChordResult {
     };
   }
 
-  const shape = SHAPES[inst.id]?.get(shapeKey(chordName)) ?? computeShape(inst, chordName);
+  const shape = pickShape(inst, chordName);
   const names = inst.stringNames!;
   const positions = shape.frets.flatMap((fret, string) =>
     fret === null ? [] : [{ string, fret, finger: shape.fingers[string] || undefined }],

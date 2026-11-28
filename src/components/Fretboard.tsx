@@ -2,7 +2,7 @@ import { animate, stagger } from "animejs";
 import { useEffect, useRef, useState } from "react";
 import type { InstrumentDef } from "../../shared/instruments.ts";
 import type { Highlight } from "../../shared/protocol.ts";
-import { fretNote } from "../../shared/theory.ts";
+import { fretNote } from "../../shared/fretboard.ts";
 
 interface Props {
   inst: InstrumentDef;

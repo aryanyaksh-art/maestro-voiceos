@@ -17,6 +17,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@number-flow/react": "^0.6.2",
     "@tailwindcss/vite": "^4.3.5",
+    "@tombatossals/chords-db": "^0.5.1",
     "@tonejs/midi": "^2.0.28",
     "abcjs": "^6.7.3",
     "animejs": "^4.5.0",

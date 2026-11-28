@@ -33,7 +33,7 @@ export const FEATURED: InstrumentDef[] = [
     id: "ukulele",
     name: "Ukulele",
     layout: "fretboard",
-    sound: "acoustic_guitar_nylon",
+    sound: "ukulele-real",
     baseOctave: 4,
     tuning: ["A4", "E4", "C4", "G4"],
     stringNames: ["A", "E", "C", "G"],
@@ -52,6 +52,39 @@ const BASS: InstrumentDef = {
   stringNames: ["G", "D", "A", "E"],
   frets: 12,
 };
+
+const FRETTED: InstrumentDef[] = [
+  {
+    id: "mandolin",
+    name: "Mandolin",
+    layout: "fretboard",
+    sound: "acoustic_guitar_steel",
+    baseOctave: 4,
+    tuning: ["E5", "A4", "D4", "G3"],
+    stringNames: ["E", "A", "D", "G"],
+    frets: 12,
+  },
+  {
+    id: "baritone-ukulele",
+    name: "Baritone ukulele",
+    layout: "fretboard",
+    sound: "acoustic_guitar_nylon",
+    baseOctave: 3,
+    tuning: ["E4", "B3", "G3", "D3"],
+    stringNames: ["E", "B", "G", "D"],
+    frets: 12,
+  },
+  {
+    id: "tenor-banjo",
+    name: "Tenor banjo",
+    layout: "fretboard",
+    sound: "banjo",
+    baseOctave: 3,
+    tuning: ["A4", "D4", "G3", "C3"],
+    stringNames: ["A", "D", "G", "C"],
+    frets: 12,
+  },
+];
 
 /** Any other instrument: a keyboard that sounds like it. [General MIDI name, base octave, aliases...] */
 const GM_KEYBOARD: [string, number, ...string[]][] = [
@@ -90,7 +123,6 @@ const GM_KEYBOARD: [string, number, ...string[]][] = [
   ["sitar", 4],
   ["koto", 4],
   ["shamisen", 4],
-  ["banjo", 4],
   ["shakuhachi", 4],
   ["bagpipe", 4, "bagpipes"],
   ["electric_guitar_clean", 3, "electric guitar"],
@@ -111,7 +143,7 @@ function titleCase(s: string) {
 
 const BY_ALIAS = new Map<string, InstrumentDef>();
 
-for (const def of [...FEATURED, BASS]) {
+for (const def of [...FEATURED, BASS, ...FRETTED]) {
   BY_ALIAS.set(def.id, def);
   BY_ALIAS.set(def.name.toLowerCase(), def);
 }
@@ -119,6 +151,10 @@ BY_ALIAS.set("uke", FEATURED[2]);
 BY_ALIAS.set("acoustic guitar", FEATURED[1]);
 BY_ALIAS.set("grand piano", FEATURED[0]);
 BY_ALIAS.set("bass", BASS);
+BY_ALIAS.set("baritone uke", FRETTED[1]);
+BY_ALIAS.set("baritone", FRETTED[1]);
+BY_ALIAS.set("banjo", FRETTED[2]);
+BY_ALIAS.set("tenor banjo", FRETTED[2]);
 
 for (const [gm, baseOctave, ...aliases] of GM_KEYBOARD) {
   const def: InstrumentDef = { id: gm, name: titleCase(gm), layout: "keyboard", sound: gm, baseOctave };

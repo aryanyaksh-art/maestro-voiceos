@@ -51,7 +51,7 @@ Keep `npm run dev` running, then try:
 
 | Tool | What it does |
 |---|---|
-| `pick_instrument` | Switch instrument (piano, guitar, ukulele, bass, plus ~40 sampled ones like violin, sitar, kalimba) |
+| `pick_instrument` | Switch instrument: piano, guitar, ukulele (real recording), baritone ukulele, bass, mandolin, tenor banjo, plus ~40 sampled ones like violin, sitar, kalimba |
 | `whats_loaded` / `list_instruments` | What's on screen / what's available |
 | `show_chord` | Highlight finger placement, play it, return step-by-step instructions |
 | `show_scale` | Play a scale note by note, highlighting each position |
@@ -76,4 +76,4 @@ See `docs/resources.md` for the researched libraries and sources.
 
 ## Credits
 
-Sounds: Splendid Grand Piano, FluidR3_GM (CC-BY 3.0) and MusyngKite (CC-BY-SA 3.0) soundfonts via [smplr](https://github.com/danigb/smplr).
+Ukulele recordings: Simone Piervergili, CC0 ([NeoSoundFonts](https://github.com/NeoSoundFonts/SimonePiervergili-Ukulele)). Chord shapes: [chords-db](https://github.com/tombatossals/chords-db) (MIT). Sounds: Splendid Grand Piano, FluidR3_GM (CC-BY 3.0) and MusyngKite (CC-BY-SA 3.0) soundfonts via [smplr](https://github.com/danigb/smplr).

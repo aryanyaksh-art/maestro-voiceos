@@ -274,7 +274,7 @@ export function App() {
         </section>
 
         <footer className="pb-6 text-center text-[11px] text-muted-foreground">
-          Sounds: Splendid Grand Piano, FluidR3_GM (CC-BY 3.0) and MusyngKite (CC-BY-SA 3.0) soundfonts via smplr.
+          Sounds: Splendid Grand Piano, FluidR3_GM (CC-BY 3.0) and MusyngKite (CC-BY-SA 3.0) soundfonts via smplr. Ukulele recordings by Simone Piervergili (CC0). Chord shapes from chords-db (MIT).
         </footer>
       </main>
 

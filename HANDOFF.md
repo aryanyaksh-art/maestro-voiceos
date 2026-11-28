@@ -29,9 +29,11 @@ Click once on the page to unlock audio. Test the VoiceOS path without VoiceOS: a
 
 - **Step 4: camera scan.** `src/components/ScanDialog.tsx` (camera or photo upload, optional countdown) posts a JPEG to `POST /api/scan`; `server/scan.ts` asks Gemini to name the instrument and pick the closest from our list (rejects non-instruments and confidence under 0.35), then loads it. Voice tool `scan_instrument` opens the dialog with a 4-second countdown. Tested with real Wikimedia photos via the API and the upload path in the UI (guitar, violin, sitar right; a banjo-ukulele read as banjo; a mountain and a corrupt file rejected politely). The live camera itself is untested because the preview pane blocks it.
 
+- **Instrument library, batch 1.** Real CC0 ukulele recordings (`PitchedSampler` in `src/audio.ts`: fetches 9 WAVs from jsDelivr, pitch-shifts by playback rate; smplr's own Sampler only plays exact sample names). New fretboards: mandolin, baritone ukulele (borrows the top 4 strings of guitar chord shapes), tenor banjo. Chords: `shared/chordbook.ts` reads @tombatossals/chords-db (~2,000 guitar + ~2,000 ukulele chords); lookup order is hand-picked shape, then chord book, then an auto-computed shape (used for mandolin, banjo, bass). Spoken chord names are understood ("E minor 11", "C major 9", "G add nine"). `shared/fretboard.ts` holds fretNote so the browser bundle doesn't pull in the chord JSON.
+
 ## Next steps
 3. **Test practice mode with a real instrument and mic**: check pitchy accuracy for guitar/ukulele, that VoiceOS and the browser mic coexist (VoiceOS may only listen while its hotkey is held), and tune MIN_LEVEL/HOLD_MS in usePractice.ts. Possible upgrade: chords via @spotify/basic-pitch on a recorded clip.
-4. Real CC0 ukulele samples (NeoSoundFonts/SimonePiervergili-Ukulele, see docs/resources.md) instead of the nylon-guitar sound.
+4. **Instrument library, next batches:** a drum kit with a pad layout and a play_pattern tool (rock/funk beats; DrumMachine in smplr), wind and brass fingering charts (flute, recorder, sax, trumpet), a family-grouped library browser in the UI (today only Piano/Guitar/Ukulele chips plus a type-ahead box), better sounds for mandolin/banjo (nbrosowsky/tonejs-instruments has real samples), and slash chords.
 5. Polish: untested paths are the photo/PDF/MusicXML sheet upload (needs a real image of sheet music), the live camera and microphone, real VoiceOS (only a stand-in MCP client was used), and sound through speakers.
 
 ## Gotchas
