@@ -4,6 +4,9 @@
 
 > Continue the Trebly project. Read `HANDOFF.md`, `README.md` and `docs/resources.md` in the repo first. Repo: https://github.com/aryanyaksh-art/maestro-voiceos (private; clone it, or use `C:\Users\aryan\maestro-voiceos` on the user's PC). Keep the UI very simple, keep `HANDOFF.md` updated at milestones, and when usage runs low stop and make sure it is committed and pushed.
 
+## Result
+Trebly placed **top 5 out of 400+ participants** at Terminal X26 (2026-11-28). The README was restyled for GitHub (badges, screenshots in `docs/screenshots/`, mermaid diagram). Live app: https://trebly.onrender.com/. Pitch decks and script live outside the repo (`docs/pitch.md` has the script).
+
 ## What it is
 Trebly (renamed from Maestro) is a voice-controlled instrument tutor, built for the **Terminal X26 hackathon** (VoiceOS code WESTERN; finalists must build something VoiceOS-related). The user picks or scans an instrument, sees and plays it in the browser, loads sheet music (upload or find a song), and practices: the mic listens as they play their real instrument and Trebly says what was wrong. Everything is voice-controllable two ways: the **VoiceOS** desktop app (MCP integration) and a **built-in browser voice** that works on any device with nothing installed.
 
